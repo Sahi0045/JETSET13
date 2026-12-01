@@ -57,13 +57,44 @@ describe('listing saved travellers', () => {
     expect(calls).toContainEqual(['users', 'eq', 'id', USER.id]);
     expect(res.body.data.self).toEqual({
       id: 'self', firstName: 'Asha', lastName: 'Rao', gender: 'female', dateOfBirth: '1990-04-02',
-      nationality: 'IN', passportNumber: 'P12345', passportExpiry: '',
+      nationality: 'IN', passportNumber: 'P12345', passportExpiry: '', mobile: '', countryCode: '',
     });
     expect(res.body.data.travellers).toEqual([{
       id: 't1', firstName: 'Kabir', lastName: 'Rao', gender: 'male', dateOfBirth: '2018-05-05',
       nationality: '', passportNumber: '', passportExpiry: '',
     }]);
     expect(res.getHeader('Cache-Control')).toBe('no-store');
+  });
+
+  it("gives \"You\" the details the customer saved under their own name, from the fullest record", async () => {
+    database({
+      saved: {
+        data: [
+          { id: 't9', first_name: 'Asha', last_name: 'Rao', gender: 'female', date_of_birth: '1990-04-02', nationality: null, passport_number: null, passport_expiry: null },
+          { id: 't8', first_name: 'asha', last_name: 'RAO', gender: 'female', date_of_birth: '1990-04-02', nationality: 'IN', passport_number: 'P1234567', passport_expiry: '2031-01-31' },
+        ],
+        error: null,
+      },
+      profile: { data: { first_name: 'Asha', last_name: 'Rao', gender: 'female', phone: '+91 98765 43210' }, error: null },
+    });
+
+    const res = await run(listSavedTravellers);
+
+    expect(res.body.data.self).toEqual({
+      id: 'self', firstName: 'Asha', lastName: 'Rao', gender: 'female', dateOfBirth: '1990-04-02',
+      nationality: 'IN', passportNumber: 'P1234567', passportExpiry: '2031-01-31', mobile: '9876543210', countryCode: '+91',
+    });
+  });
+
+  it("keeps the profile's own details and takes nothing from a namesake born on another day", async () => {
+    database({
+      saved: { data: [{ id: 't7', first_name: 'Asha', last_name: 'Rao', date_of_birth: '2001-01-01', nationality: 'GB', passport_number: 'X999', passport_expiry: '2030-01-01' }], error: null },
+      profile: { data: { first_name: 'Asha', last_name: 'Rao', date_of_birth: '1990-04-02', nationality: 'IN', phone: '9876543210' }, error: null },
+    });
+
+    const res = await run(listSavedTravellers);
+
+    expect(res.body.data.self).toMatchObject({ dateOfBirth: '1990-04-02', nationality: 'IN', passportNumber: '', passportExpiry: '', mobile: '9876543210', countryCode: '' });
   });
 
   it('reads as an empty list, not an error, before the table exists', async () => {

@@ -52,6 +52,7 @@ export function placeSavedTraveller(travellers, person, travelDate) {
       nationality: person.nationality || t.nationality || '',
       passportNumber: person.passportNumber || '',
       passportExpiry: person.passportExpiry || '',
+      ...(person.mobile ? { mobile: person.mobile, countryCode: person.countryCode || t.countryCode } : {}),
       savedTravellerId: person.id,
     })),
   };
