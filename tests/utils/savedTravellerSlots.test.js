@@ -38,6 +38,19 @@ describe('placeSavedTraveller', () => {
     expect(travellers[0].firstName).toBe('');
   });
 
+  it("fills the account holder's mobile and its country code, and leaves the form's own when there is none", () => {
+    const withCode = (type, index) => ({ ...blank(type, index), mobile: '', countryCode: '+1' });
+    const forms = [withCode('ADULT', 0), withCode('ADULT', 1)];
+    const you = { id: 'self', firstName: 'Asha', lastName: 'Rao', mobile: '9876543210', countryCode: '+91' };
+    const kabir = { id: 't2', firstName: 'Kabir', lastName: 'Rao' };
+
+    const first = placeSavedTraveller(forms, you, TRAVEL).travellers;
+    const second = placeSavedTraveller(first, kabir, TRAVEL).travellers;
+
+    expect(second[0]).toMatchObject({ mobile: '9876543210', countryCode: '+91' });
+    expect(second[1]).toMatchObject({ firstName: 'Kabir', mobile: '', countryCode: '+1' });
+  });
+
   it('never puts a child on an adult fare, and says why', () => {
     const adultsOnly = [blank('ADULT', 0)];
     const kabir = { id: 't2', firstName: 'Kabir', lastName: 'Rao', dateOfBirth: '2018-05-05' };

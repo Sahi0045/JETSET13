@@ -1,4 +1,5 @@
 import supabase from '../config/supabase.js';
+import { CALLING_CODES } from '../../shared/countries.js';
 
 /**
  * A customer's saved travellers: the people they book flights for, so the
@@ -69,6 +70,45 @@ const toClient = (row) => ({
 const sameName = (a, b) => a.first_name.toLowerCase() === b.first_name.toLowerCase()
   && a.last_name.toLowerCase() === b.last_name.toLowerCase();
 
+const TRAVEL_DETAILS = ['gender', 'date_of_birth', 'nationality', 'passport_number', 'passport_expiry'];
+const CODES_LONGEST_FIRST = CALLING_CODES.map((code) => code.slice(1)).sort((a, b) => b.length - a.length);
+
+/**
+ * The profile's mobile as the traveller form holds it: "+91 98765 43210" is
+ * { countryCode: '+91', mobile: '9876543210' }. A number stored without its
+ * country code keeps only its digits, and the form keeps its own code.
+ */
+export function splitPhone(value) {
+  const raw = String(value ?? '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return { mobile: '', countryCode: '' };
+  if (!raw.startsWith('+') && !raw.startsWith('00')) return { mobile: digits, countryCode: '' };
+  const international = raw.startsWith('00') ? digits.slice(2) : digits;
+  const code = CODES_LONGEST_FIRST.find((each) => international.startsWith(each) && international.length - each.length >= 6);
+  return code ? { mobile: international.slice(code.length), countryCode: `+${code}` } : { mobile: international, countryCode: '' };
+}
+
+/**
+ * The customer as "You", with what their profile leaves empty taken from the
+ * traveller they saved under their own name. The review page hides that saved
+ * record behind "You", so without this the date of birth and passport they
+ * saved never reached the form. Only a record that agrees with the profile's
+ * date of birth counts, and of those the one that knows the most.
+ */
+export function withOwnSavedDetails(self, savedRows = []) {
+  if (!self) return self;
+  const own = savedRows.filter((row) => row?.first_name && row?.last_name && sameName(row, self)
+    && (!self.date_of_birth || !row.date_of_birth || row.date_of_birth === self.date_of_birth));
+  if (own.length === 0) return self;
+  const known = (row) => TRAVEL_DETAILS.filter((field) => row[field]).length;
+  const fullest = own.reduce((best, row) => (known(row) > known(best) ? row : best));
+  const merged = { ...self };
+  for (const field of TRAVEL_DETAILS) {
+    if (!merged[field] && fullest[field]) merged[field] = field === 'date_of_birth' || field === 'passport_expiry' ? isoDate(fullest[field]) : fullest[field];
+  }
+  return merged;
+}
+
 // @desc    The signed-in customer's saved travellers, and themselves from their profile
 // @route   GET /api/users/me/travellers
 // @access  Private
@@ -80,7 +120,7 @@ export const listSavedTravellers = async (req, res) => {
         .order('last_used_at', { ascending: false, nullsFirst: false })
         .limit(MAX_SAVED),
       supabase.from('users')
-        .select('first_name, last_name, gender, date_of_birth, nationality, passport_number, passport_expiry')
+        .select('first_name, last_name, gender, date_of_birth, nationality, passport_number, passport_expiry, phone')
         .eq('id', userId)
         .maybeSingle(),
     ]);
@@ -88,7 +128,7 @@ export const listSavedTravellers = async (req, res) => {
     if (saved.error && !tableMissing(saved.error)) throw saved.error;
 
     // The account holder, offered as "You" - Cleartrip's primary traveller.
-    const self = sanitizeTraveller({
+    const profileSelf = sanitizeTraveller({
       firstName: profile.data?.first_name,
       lastName: profile.data?.last_name,
       gender: profile.data?.gender,
@@ -98,11 +138,13 @@ export const listSavedTravellers = async (req, res) => {
       passportExpiry: profile.data?.passport_expiry,
     });
 
+    const self = withOwnSavedDetails(profileSelf, saved.error ? [] : saved.data || []);
+
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({
       success: true,
       data: {
-        self: self ? toClient({ id: 'self', ...self }) : null,
+        self: self ? { ...toClient({ id: 'self', ...self }), ...splitPhone(profile.data?.phone) } : null,
         travellers: saved.error ? [] : (saved.data || []).map(toClient),
         available: !saved.error,
       },
