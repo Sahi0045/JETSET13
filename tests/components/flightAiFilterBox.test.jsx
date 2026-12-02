@@ -107,6 +107,17 @@ describe('FlightAiFilterBox', () => {
     expect(onSearchDate).toHaveBeenCalledWith('2026-12-18');
   });
 
+  it('points at the search bar for a new date when it cannot search again', async () => {
+    readAiFilters.mockResolvedValue(reply({ newSearch: { departDate: '2026-12-18' } }));
+    render(<FlightAiFilterBox context={context} onApply={vi.fn()} />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: /describe the flight you want/i }), { target: { value: 'on Friday' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(await screen.findByText('To change the date, change the search above.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /search again/i })).toBeNull();
+  });
+
   it('keeps Apply off with no text, and takes at most 300 characters', () => {
     const { input, apply } = setup();
 

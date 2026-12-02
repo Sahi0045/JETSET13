@@ -66,6 +66,7 @@ const card = (id, { stops = 0, price = 100 } = {}) => ({
 });
 
 let searchAnswer;
+let aiAnswer;
 let datePriceBodies;
 let currentLocation;
 
@@ -95,9 +96,11 @@ beforeEach(() => {
   window.scrollTo = vi.fn();
   datePriceBodies = [];
   searchAnswer = () => answer(200, { success: true, data: [] });
+  aiAnswer = () => answer(200, { filters: {}, sort: null, notes: [], newSearch: null });
   globalThis.fetch = vi.fn((url, init = {}) => {
     const target = String(url);
     if (target.includes('/flights/search')) return searchAnswer(JSON.parse(init.body));
+    if (target.includes('/chat/flight-filters')) return aiAnswer(JSON.parse(init.body));
     if (target.includes('/flights/date-prices')) {
       datePriceBodies.push(JSON.parse(init.body));
       return answer(200, { success: false, dateWisePrices: {} });
@@ -415,5 +418,62 @@ describe('the cheapest day on the strip', () => {
     expect(stripButton(D1).textContent).toContain('Cheapest');
     expect(stripButton(D2).textContent).toContain('Cheapest');
     expect(stripButton(D3).textContent).not.toContain('Cheapest');
+  });
+});
+
+describe('the AI filter box', () => {
+  const askAi = async (sentence) => {
+    const box = await screen.findByRole('textbox', { name: /describe the flight you want/i });
+    fireEvent.change(box, { target: { value: sentence } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  };
+
+  it('narrows the results to what the sentence asks for, from what is on the page', async () => {
+    searchAnswer = () => answer(200, { success: true, data: [card('direct', { stops: 0, price: 300 }), card('onestop', { stops: 1, price: 100 })] });
+    let sent;
+    aiAnswer = (body) => {
+      sent = body;
+      return answer(200, { filters: { stops: [0] }, sort: 'duration', notes: [], newSearch: null });
+    };
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('flight-card')).toHaveLength(2));
+
+    await askAi('nonstop please');
+
+    await waitFor(() => expect(screen.getAllByTestId('flight-card').map((el) => el.textContent)).toEqual(['direct']));
+    expect(sent.text).toBe('nonstop please');
+    expect(sent.context).toMatchObject({ currency: 'USD', airlines: ['Test Air'], originAirports: ['DEL'], destAirports: ['BOM'], departDate: D1 });
+    expect(screen.getByText('Direct')).toBeTruthy();
+  });
+
+  it('shows the applied chips on phones too', async () => {
+    searchAnswer = () => answer(200, { success: true, data: [card('direct', { stops: 0 }), card('onestop', { stops: 1 })] });
+    aiAnswer = () => answer(200, { filters: { stops: [0] }, sort: null, notes: [], newSearch: null });
+    renderPage();
+    await askAi('direct');
+
+    let node = (await screen.findByText('Applied:')).parentElement;
+    while (node) {
+      expect(String(node.className || '')).not.toMatch(/(^|\s)hidden(\s|$)/);
+      node = node.parentElement;
+    }
+  });
+
+  it('searches the new date it offers', async () => {
+    searchAnswer = () => answer(200, { success: true, data: [card('a')] });
+    aiAnswer = () => answer(200, { filters: {}, sort: null, notes: [], newSearch: { departDate: D2 } });
+    renderPage();
+    await askAi('same flight a day later');
+
+    fireEvent.click(await screen.findByRole('button', { name: /search again for/i }));
+
+    await waitFor(() => expect(currentLocation.search).toContain(`date=${D2}`));
+  });
+
+  it('is not shown while there are no results', async () => {
+    renderPage();
+    await waitFor(() => expect(searchBodies()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText(/searching for the best flights/i)).toBeNull());
+    expect(screen.queryByRole('textbox', { name: /describe the flight you want/i })).toBeNull();
   });
 });

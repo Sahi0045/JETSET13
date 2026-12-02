@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { AI_FAILURE_COPY, isEmptyReply, readAiFilters } from './aiFilters';
 
 const MAX_LENGTH = 300;
+const CHANGE_DATE_NOTE = 'To change the date, change the search above.';
 
 const dateLabel = (iso) => {
   const date = new Date(`${iso}T12:00:00Z`);
@@ -32,8 +33,10 @@ function FlightAiFilterBox({ context, onApply, onSearchDate }) {
         return;
       }
       onApply(reply);
-      setNotes(reply.notes || []);
-      setNewDate(reply.newSearch?.departDate || null);
+      const askedDate = reply.newSearch?.departDate || null;
+      const canSearch = Boolean(askedDate && onSearchDate);
+      setNotes(askedDate && !canSearch ? [...(reply.notes || []), CHANGE_DATE_NOTE] : (reply.notes || []));
+      setNewDate(canSearch ? askedDate : null);
     } catch (error) {
       setMessage(error?.message || AI_FAILURE_COPY);
     } finally {
