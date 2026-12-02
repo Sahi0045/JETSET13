@@ -159,7 +159,7 @@ const Footer = () => {
         <div className={`flex flex-col gap-5 py-6 md:flex-row md:gap-8 ${clearOfHelpButtons}`}>
           {/* Brand */}
           <div className="md:w-1/4">
-            <Link to="/" onClick={toTopIfHere('/')} className="inline-flex flex-col" aria-label="Jetsetters home">
+            <Link to="/" onClick={toTopIfHere('/')} className="inline-flex flex-col items-start" aria-label="Jetsetters home">
               <img
                 src="/images/logos/jetsetters-logo-white.svg"
                 alt="Jetsetters"
@@ -169,7 +169,7 @@ const Footer = () => {
                 loading="lazy"
                 decoding="async"
               />
-              <span className="ml-[30.6px] mt-[3px] font-['Inter'] text-[9px] font-bold uppercase leading-none tracking-[0.32em] text-brand-sky">
+              <span className="ml-[30.6px] mt-[3px] font-['Inter'] text-[10px] font-bold uppercase leading-none tracking-[0.38em] text-brand-sky">
                 Miles of Smiles
               </span>
             </Link>

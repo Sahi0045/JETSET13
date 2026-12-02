@@ -140,7 +140,7 @@ export function renderBrandedEmail({
 
         <!-- Logo on white: the mark was drawn for a light ground. -->
         <tr><td class="jsPad" align="left" style="padding:24px 40px 20px;">
-          <img src="${BRAND.logo}" alt="${BRAND.name} - ${BRAND.tagline}" width="186" height="55" style="width:186px; height:55px; border:0; display:block;" />
+          <img src="${BRAND.logo}" alt="${BRAND.name} - ${BRAND.tagline}" width="186" height="56" style="width:186px; height:56px; border:0; display:block;" />
         </td></tr>
 
         ${hero}
