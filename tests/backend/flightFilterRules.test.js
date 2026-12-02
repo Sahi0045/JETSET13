@@ -107,6 +107,23 @@ describe('sanitizeFilterReply', () => {
     expect(read({ newDate: '2026-02-30' }).newSearch).toBeNull();
   });
 
+  it('turns a weekday into that day nearest the searched date', () => {
+    expect(read({ newWeekday: 'friday' }).newSearch).toEqual({ departDate: '2026-12-18' });
+    expect(read({ newWeekday: 'Monday' }).newSearch).toEqual({ departDate: '2026-12-14' });
+    expect(read({ newWeekday: 'sunday' }).newSearch).toEqual({ departDate: '2026-12-20' });
+    expect(read({ newWeekday: 'thursday' }).newSearch).toBeNull();
+    expect(read({ newWeekday: 'someday' }).newSearch).toBeNull();
+  });
+
+  it('moves a weekday a week on when the nearest one has passed', () => {
+    const soon = { ...context, departDate: '2026-12-03', today: '2026-12-02' };
+    expect(read({ newWeekday: 'monday' }, soon).newSearch).toEqual({ departDate: '2026-12-07' });
+  });
+
+  it('prefers a date the customer named over a weekday', () => {
+    expect(read({ newDate: '2026-12-24', newWeekday: 'friday' }).newSearch).toEqual({ departDate: '2026-12-24' });
+  });
+
   it('turns another city into a note', () => {
     expect(read({ otherCity: 'Mumbai' }).notes).toContain('To search Mumbai, change the search above.');
   });
