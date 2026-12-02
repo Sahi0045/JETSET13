@@ -19,6 +19,11 @@ import CruiseSailingEdit from '../../frontend/src/Pages/Admin/CruiseSailingEdit.
 const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
 const officeDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const officeDaysAgo = (days) => {
+  const day = new Date(`${officeDay(Date.now())}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - days);
+  return day.toISOString().slice(0, 10);
+};
 
 const lists = (url) => {
   if (url.includes('/admin/lines')) return answer({ success: true, data: [{ id: 'line-1', name: 'Royal Caribbean' }] });
@@ -175,7 +180,7 @@ describe('the catalog list', () => {
   it('flags an old price in the list', async () => {
     adminFetch.mockImplementation(async (url) => (url.includes('/admin/sailings')
       ? answer({ success: true, data: [
-        { id: 's1', slug: 'old', title: 'Old price', region: 'caribbean', line_name: 'X', nights: 7, status: 'published', from_price_usd: 849, price_checked_on: officeDay(Date.now() - 31 * 86400000), next_date: '2099-01-01' },
+        { id: 's1', slug: 'old', title: 'Old price', region: 'caribbean', line_name: 'X', nights: 7, status: 'published', from_price_usd: 849, price_checked_on: officeDaysAgo(31), next_date: '2099-01-01' },
         { id: 's2', slug: 'new', title: 'Fresh price', region: 'alaska', line_name: 'X', nights: 7, status: 'draft', from_price_usd: 999, price_checked_on: officeDay(Date.now()), next_date: null },
       ] })
       : answer({ success: true, data: [] })));
