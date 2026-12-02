@@ -29,6 +29,8 @@ import FlightSortTabs from './FlightSortTabs';
 import FlightMobileSortFilter from './FlightMobileSortFilter';
 import FlightFareOptions from './FlightFareOptions';
 import FlightAppliedFilters from './FlightAppliedFilters';
+import FlightAiFilterBox from './FlightAiFilterBox';
+import { aiFilterContext, mergeAiFilters } from './aiFilters';
 import FlightFareCalendar from './FlightFareCalendar';
 import { fareOf, priceOf, sortFlights } from './flightSort';
 import { toDisplayFlights } from './flightOffers';
@@ -548,6 +550,26 @@ function FlightSearchPage() {
     };
   }, [flights]);
 
+  const aiContext = useMemo(() => aiFilterContext({
+    priceRangeBounds,
+    displayCurrency,
+    allAirlines,
+    airportStats,
+    isRoundTrip,
+    searchData,
+    today: getTodayDate(),
+  }), [priceRangeBounds, displayCurrency, allAirlines, airportStats, isRoundTrip, searchData]);
+
+  const handleAiApply = useCallback((reply) => {
+    setFilters((prev) => mergeAiFilters(prev, reply, {
+      bounds: priceRangeBounds,
+      toDisplay: (amount, currency) => currencyService.displayAmount(amount, currency, displayCurrency),
+    }));
+    if (reply.sort) setSortOrder(reply.sort);
+  }, [priceRangeBounds, displayCurrency]);
+
+  const handleAiSearchDate = (isoDate) => handleDateSelect({ isoDate, isPast: false });
+
   // Handle booking a flight
   const handleBookFlight = useCallback((flight, fareCheck = null) => {
     crmTrack('Fare Chosen', { airline: flight?.airline?.name, flight: flight?.flightNumber, fare: flight?.brandedFareLabel || flight?.brandedFare, priceUsd: Number(flight?.price?.amount) || undefined });
@@ -818,6 +840,14 @@ function FlightSearchPage() {
               />
               {/* Results */}
               <div className="flex-1 min-w-0">
+                {flights.length > 0 && (
+                  <FlightAiFilterBox
+                    context={aiContext}
+                    onApply={handleAiApply}
+                    onSearchDate={multiCitySearch ? undefined : handleAiSearchDate}
+                  />
+                )}
+
                 {/* Mobile: single-line filter + sort bar */}
                 <FlightMobileSortFilter
                   filters={filters}
@@ -827,17 +857,14 @@ function FlightSearchPage() {
                   onOpenFilters={() => setShowMobileFilters(true)}
                 />
 
-                {/* Applied filter chips (desktop) */}
-                <div className="hidden md:block">
-                  <FlightAppliedFilters
-                    filters={filters}
-                    priceRangeBounds={priceRangeBounds}
-                    onFilterChange={handleFilterChange}
-                    onToggleAirline={toggleAirlineFilter}
-                    onToggleAirport={toggleAirportFilter}
-                    onResetAll={handleResetAllFilters}
-                  />
-                </div>
+                <FlightAppliedFilters
+                  filters={filters}
+                  priceRangeBounds={priceRangeBounds}
+                  onFilterChange={handleFilterChange}
+                  onToggleAirline={toggleAirlineFilter}
+                  onToggleAirport={toggleAirportFilter}
+                  onResetAll={handleResetAllFilters}
+                />
 
                 {/* Sort tabs (desktop): Cheapest / Non Stop First / You May Prefer / Other */}
                 <div className="hidden md:block">

@@ -124,6 +124,10 @@ export const endpoints = {
     fareRules: createEndpoint('/flights/fare-rules')
   },
 
+  chat: {
+    flightFilters: createEndpoint('/chat/flight-filters')
+  },
+
   // Hotel endpoints
   hotels: {
     search: createEndpoint('/hotels/search'),

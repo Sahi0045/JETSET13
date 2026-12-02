@@ -6,6 +6,7 @@ import {
   protect,
 } from "../../middleware/auth.middleware.js";
 import chatbotConfig from "../../config/chatbot.js";
+import flightFiltersRoutes from "../../routes/flightFilters.routes.js";
 
 const router = express.Router();
 
@@ -42,6 +43,8 @@ const sessionLimiter = rateLimit({
 // inside that method will be `undefined` at call-time because Express invokes
 // it as a plain function, not as a method on the instance.
 // ---------------------------------------------------------------------------
+
+router.use("/flight-filters", flightFiltersRoutes);
 
 // POST /api/chat/message
 // Send a user message and receive an AI response (standard request/response).
