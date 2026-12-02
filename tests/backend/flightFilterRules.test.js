@@ -58,6 +58,15 @@ describe('sanitizeFilterReply', () => {
     expect(read({ stops: [0, 3, 'x', 1, 1] }).filters.stops).toEqual([0, 1]);
   });
 
+  it('reads every stop count as no stops filter', () => {
+    expect(read({ stops: [0, 1, 2] }).filters.stops).toBeUndefined();
+  });
+
+  it('reads a lowest price of 0 as no lowest price', () => {
+    expect(read({ priceMin: 0, priceMax: 200, priceCurrency: 'USD' }).filters.price).toEqual({ min: null, max: 200, currency: 'USD' });
+    expect(read({ priceMin: 0 }).filters.price).toBeUndefined();
+  });
+
   it('keeps the currency the customer named', () => {
     expect(read({ priceMax: 600, priceCurrency: 'usd' }).filters.price).toEqual({ min: null, max: 600, currency: 'USD' });
   });

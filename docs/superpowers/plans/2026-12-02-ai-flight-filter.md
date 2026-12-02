@@ -14,7 +14,7 @@
 
 - Narrow only: no Amadeus call, no automatic new search.
 - Only the sentence and the page facts go to Gemini: currency, price range, airline names, airport codes, round trip or not, searched date, today. Nothing about the customer.
-- Sentence at most 300 characters. Gemini timeout 6000 ms, temperature 0, thinking off.
+- Sentence at most 300 characters. Gemini timeout 8000 ms (6000 ms timed out under load on 2 Dec), temperature 0, thinking off.
 - Brand palette only: teal #055B75, dark #034457, accent #0890BC, sky #65B3CF, light #F1FBFD. No generic blue.
 - No comments in routine code.
 - Failure copy, exact: `Couldn't read that, please use the filters.`

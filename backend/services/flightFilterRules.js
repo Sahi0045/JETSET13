@@ -69,7 +69,7 @@ export const sanitizeFilterReply = (raw, context) => {
   const filters = {};
   const notes = [];
 
-  const priceMin = nonNegative(answer.priceMin);
+  const priceMin = positive(answer.priceMin);
   const priceMax = nonNegative(answer.priceMax);
   if (priceMin !== null || priceMax !== null) {
     const named = String(answer.priceCurrency ?? '').trim().toUpperCase();
@@ -81,7 +81,7 @@ export const sanitizeFilterReply = (raw, context) => {
   }
 
   const stops = [...new Set(asList(answer.stops).filter((value) => [0, 1, 2].includes(value)))].sort((a, b) => a - b);
-  if (stops.length > 0) filters.stops = stops;
+  if (stops.length > 0 && stops.length < 3) filters.stops = stops;
 
   const airlineNames = asList(ctx.airlines);
   const airlines = [];

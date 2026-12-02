@@ -38,7 +38,7 @@ The owner was offered 1, 2 or 3 and said "continue" without picking, so 1 is my 
 **Server: `POST /api/chat/flight-filters`** in the existing chat router (on Vercel, outside the `/api/flights` rewrite to Lightsail), behind the chat message rate limiter. Mounted wherever the chat router is.
 
 - Request: `{ text, context }`. `text` at most 300 characters. `context` is what the page shows: display currency, price range, airline names, origin and destination airport codes, whether it is a round trip.
-- Gemini (the chat's model, `gemini-2.5-flash`), JSON output with a fixed schema, temperature 0, ~6 s timeout.
+- Gemini (the chat's model, `gemini-2.5-flash`), JSON output with a fixed schema, temperature 0, ~8 s timeout.
 - Every value is checked before it leaves the server: airlines and airports must be in `context` (otherwise dropped, with a note such as "No Emirates flights on this route"), prices clamped to the range, times 0–1439, stops from {0, 1, 2}, bags and refundable from their fixed choices, sort from the page's sort list.
 - Reply: `{ filters, sort, notes, newSearch }`. `filters` holds only the fields the sentence mentioned.
 
