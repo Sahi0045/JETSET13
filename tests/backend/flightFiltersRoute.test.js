@@ -8,12 +8,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * page, and nothing about the customer sent.
  */
 
-const { parse, clientOptions } = vi.hoisted(() => ({ parse: vi.fn(), clientOptions: [] }));
+const { create, clientOptions } = vi.hoisted(() => ({ create: vi.fn(), clientOptions: [] }));
 
 vi.mock('@anthropic-ai/sdk', () => ({
   default: vi.fn(function Anthropic(options) {
     clientOptions.push(options);
-    this.messages = { parse };
+    this.messages = { create };
   }),
 }));
 
@@ -34,18 +34,13 @@ const context = {
   today: '2026-12-02',
 };
 
-const NOTHING = {
-  stops: null, airlines: null, outboundFrom: null, outboundTo: null, returnFrom: null, returnTo: null,
-  priceMin: null, priceMax: null, priceCurrency: null, maxJourneyHours: null, maxLayoverHours: null,
-  baggage: null, refundable: null, originAirports: null, destAirports: null, sort: null, newDate: null, otherCity: null,
-};
-
-const claudeSays = (fields) => parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: { ...NOTHING, ...fields } });
+const reply = (text, stop_reason = 'end_turn') => ({ stop_reason, content: [{ type: 'text', text }] });
+const claudeSays = (fields) => create.mockResolvedValue(reply(JSON.stringify(fields)));
 
 const ask = (body) => request(app).post('/api/chat/flight-filters').send(body);
 
 beforeEach(() => {
-  parse.mockReset();
+  create.mockReset();
 });
 
 describe('POST /api/chat/flight-filters', () => {
@@ -61,16 +56,15 @@ describe('POST /api/chat/flight-filters', () => {
     expect(res.body.newSearch).toBeNull();
   });
 
-  it('asks Claude Haiku 5.5 for the answer in a fixed shape, with thinking off and no temperature', async () => {
+  it('asks Claude Haiku 5.5 with thinking off, low effort and no temperature', async () => {
     claudeSays({});
 
     await ask({ text: 'nonstop', context });
 
-    const call = parse.mock.calls[0][0];
+    const call = create.mock.calls[0][0];
     expect(call.model).toBe('claude-haiku-5-5');
     expect(call.thinking).toEqual({ type: 'disabled' });
-    expect(call.output_config.effort).toBe('low');
-    expect(call.output_config.format.type).toBe('json_schema');
+    expect(call.output_config).toEqual({ effort: 'low' });
     expect(call).not.toHaveProperty('temperature');
     expect(clientOptions.at(-1)).toEqual({ timeout: 8000, maxRetries: 1 });
   });
@@ -80,7 +74,7 @@ describe('POST /api/chat/flight-filters', () => {
 
     await ask({ text: 'evening flights', context: { ...context, email: 'riya@example.com', name: 'Riya Sharma' } });
 
-    const { system, messages } = parse.mock.calls[0][0];
+    const { system, messages } = create.mock.calls[0][0];
     const sent = `${system}\n${JSON.stringify(messages)}`;
     expect(messages[0].content).toContain('<request>evening flights</request>');
     expect(messages[0].content).toContain('IndiGo');
@@ -91,7 +85,7 @@ describe('POST /api/chat/flight-filters', () => {
   it('refuses an empty or too-long sentence', async () => {
     expect((await ask({ text: '   ', context })).status).toBe(400);
     expect((await ask({ text: 'x'.repeat(301), context })).status).toBe(400);
-    expect(parse).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('refuses a context without airlines', async () => {
@@ -100,7 +94,7 @@ describe('POST /api/chat/flight-filters', () => {
   });
 
   it('answers 503 when the call fails', async () => {
-    parse.mockRejectedValue(new Error('Request timed out.'));
+    create.mockRejectedValue(new Error('Request timed out.'));
 
     const res = await ask({ text: 'nonstop', context });
 
@@ -108,11 +102,20 @@ describe('POST /api/chat/flight-filters', () => {
     expect(res.body).toEqual({ error: "Couldn't read that, please use the filters." });
   });
 
-  it('answers 503 when Claude declines or gives no answer', async () => {
-    parse.mockResolvedValue({ stop_reason: 'refusal', parsed_output: null });
+  it('reads the JSON even when Claude wraps it in a code fence', async () => {
+    create.mockResolvedValue(reply('```json\n{"stops":[0]}\n```'));
+
+    const res = await ask({ text: 'nonstop', context });
+
+    expect(res.status).toBe(200);
+    expect(res.body.filters).toEqual({ stops: [0] });
+  });
+
+  it('answers 503 when Claude declines or gives no JSON', async () => {
+    create.mockResolvedValue(reply('', 'refusal'));
     expect((await ask({ text: 'nonstop', context })).status).toBe(503);
 
-    parse.mockResolvedValue({ stop_reason: 'max_tokens', parsed_output: null });
+    create.mockResolvedValue(reply('Sure! Direct flights it is.'));
     expect((await ask({ text: 'nonstop', context })).status).toBe(503);
   });
 });
