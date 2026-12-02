@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTicketPdf } from '../../backend/services/ticketPdf.js';
 
 const booking = (over = {}) => ({
@@ -58,6 +58,14 @@ describe('the booking code on the e-ticket', () => {
 });
 
 describe('checking in, on the e-ticket', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("names the airline's check-in page and the code to use", async () => {
     const pdf = await textOf(booking({ airlineLocators: [{ carrierCode: 'UA', locator: 'H8KQ2P' }] }));
 

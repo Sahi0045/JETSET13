@@ -160,21 +160,21 @@ const Footer = () => {
           {/* Brand */}
           <div className="md:w-1/4">
             <Link to="/" onClick={toTopIfHere('/')} className="inline-flex flex-col" aria-label="Jetsetters home">
-              <picture>
-                <source srcSet="/images/logos/WhatsApp_Image_2026-01-22_at_12.05.24_AM-removebg-preview.webp" type="image/webp" />
-                <img
-                  src="/images/logos/WhatsApp_Image_2026-01-22_at_12.05.24_AM-removebg-preview.png"
-                  alt="Jetsetters"
-                  className="h-10 w-auto object-contain"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <span className="-mt-0.5 text-[13px] font-semibold italic text-brand-sky/90 tracking-wide">
-                Jet Set Go
+              <img
+                src="/images/logos/jetsetters-logo-white.svg"
+                alt="Jetsetters"
+                width="395"
+                height="93"
+                className="h-10 w-auto object-contain"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="ml-[30.6px] mt-[3px] font-['Inter'] text-[9px] font-bold uppercase leading-none tracking-[0.32em] text-brand-sky">
+                Miles of Smiles
               </span>
             </Link>
-            <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/55">
+            <p className="mt-3 text-sm font-semibold text-white/85">Jetsetters Corporation</p>
+            <p className="mt-1 max-w-xs text-xs leading-relaxed text-white/55">
               Extraordinary travel experiences for travellers that demand excellence and unforgettable memories.
             </p>
           </div>
@@ -206,7 +206,7 @@ const Footer = () => {
 
         {/* Bottom bar */}
         <div className={`flex flex-row items-center justify-between gap-3 border-t border-white/10 py-3 pr-14 ${clearOfHelpButtons}`}>
-          <p className="text-[11px] text-white/45 sm:text-xs">© {currentYear} Jetsetters. All rights reserved.</p>
+          <p className="text-[11px] text-white/45 sm:text-xs">© {currentYear} Jetsetters Corporation. All rights reserved.</p>
           <div className="flex items-center gap-2">
             <a
               href="https://www.facebook.com/people/Jetsetters/61557536332731/?ref=pl_edit_xav_ig_profile_page_web"

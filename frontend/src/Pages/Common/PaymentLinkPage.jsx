@@ -163,8 +163,7 @@ const PaymentLinkPage = () => {
     <div style={styles.pageContainer}>
       {/* Header */}
       <div style={styles.header}>
-        <img src="/images/logos/jetsetters_3d_logo_final.png" alt="Jetsetters" style={{ height: '36px' }} loading="lazy" decoding="async" />
-        <span style={{ fontSize: '20px', fontWeight: 700, color: '#055B75' }}>Jetsetters</span>
+        <img src="/images/logos/jetsetters-logo.svg" alt="Jetsetters" style={{ height: '36px', width: 'auto' }} loading="lazy" decoding="async" />
       </div>
 
       {cancelled && (
