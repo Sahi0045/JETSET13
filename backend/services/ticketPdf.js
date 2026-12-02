@@ -14,7 +14,7 @@ import { cityOfAirport } from './airportsIndex.js';
 const require = createRequire(import.meta.url);
 const { carriers: AIRLINE_NAMES = {} } = require('../data/airports/airlines.min.json');
 const LOGO = `data:image/png;base64,${readFileSync(new URL('../assets/jetsetters-logo.png', import.meta.url)).toString('base64')}`;
-const LOGO_RATIO = 200 / 677;
+const LOGO_RATIO = 205 / 677;
 
 const SITE = 'https://www.jetsetterss.com';
 const SUPPORT_PHONE = '+1 877 538 7380';
