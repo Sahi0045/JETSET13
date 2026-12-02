@@ -1,3 +1,5 @@
+> **2 Dec, after Tasks 1-5:** the owner switched the AI from Gemini to Claude Haiku 5.5. `backend/services/flightFilterAi.js` now calls `@anthropic-ai/sdk` (`messages.parse` + `zodOutputFormat`, `claude-haiku-5-5`, thinking off, effort low, no temperature, 8 s timeout, `maxRetries: 1`); `gemini.service.js` is unchanged from main. Gemini details below are history.
+
 # AI Filter Box Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

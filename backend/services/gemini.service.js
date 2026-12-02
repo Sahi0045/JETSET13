@@ -150,37 +150,6 @@ class GeminiService {
     }
   }
 
-  async generateJson({ prompt, schema, timeoutMs }) {
-    this._init();
-
-    let timer;
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`Gemini timed out after ${timeoutMs} ms`)), timeoutMs);
-    });
-
-    try {
-      const response = await Promise.race([
-        this._client.models.generateContent({
-          model: chatbotConfig.model.name,
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: schema,
-            temperature: 0,
-            maxOutputTokens: 1024,
-            thinkingConfig: { thinkingBudget: 0 },
-          },
-        }),
-        timeout,
-      ]);
-      const text = response?.text;
-      if (!text) throw new Error("Gemini returned no text");
-      return JSON.parse(text);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   /**
    * Generate a streaming response from Gemini via an async generator.
    * @param {string} prompt - User message

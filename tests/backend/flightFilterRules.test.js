@@ -111,6 +111,19 @@ describe('sanitizeFilterReply', () => {
     expect(read({ otherCity: 'Mumbai' }).notes).toContain('To search Mumbai, change the search above.');
   });
 
+  it('reads null fields as not asked for', () => {
+    const allNull = Object.fromEntries([
+      'stops', 'airlines', 'outboundFrom', 'outboundTo', 'returnFrom', 'returnTo', 'priceMin', 'priceMax',
+      'priceCurrency', 'maxJourneyHours', 'maxLayoverHours', 'baggage', 'refundable', 'originAirports',
+      'destAirports', 'sort', 'newDate', 'otherCity',
+    ].map((field) => [field, null]));
+    expect(read(allNull)).toEqual({ filters: {}, sort: null, notes: [], newSearch: null });
+    expect(read({ ...allNull, priceMax: 200, stops: [0] }).filters).toEqual({
+      price: { min: null, max: 200, currency: 'INR' },
+      stops: [0],
+    });
+  });
+
   it('reads an empty answer as nothing', () => {
     expect(read({})).toEqual({ filters: {}, sort: null, notes: [], newSearch: null });
     expect(read(null)).toEqual({ filters: {}, sort: null, notes: [], newSearch: null });

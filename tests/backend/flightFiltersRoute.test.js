@@ -4,16 +4,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * POST /api/chat/flight-filters: a sentence and the facts of the results page
- * in, the filters it asks for out - checked against the page, and nothing
- * about the customer sent to Gemini.
+ * in, the filters it asks for out - read by Claude Haiku, checked against the
+ * page, and nothing about the customer sent.
  */
 
-const { generateJson } = vi.hoisted(() => ({ generateJson: vi.fn() }));
+const { parse, clientOptions } = vi.hoisted(() => ({ parse: vi.fn(), clientOptions: [] }));
 
-vi.mock('../../backend/services/gemini.service.js', () => ({ default: { generateJson } }));
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: vi.fn(function Anthropic(options) {
+    clientOptions.push(options);
+    this.messages = { parse };
+  }),
+}));
 
 const { default: flightFiltersRoutes } = await import('../../backend/routes/flightFilters.routes.js');
-const { FILTER_SCHEMA } = await import('../../backend/services/flightFilterAi.js');
 
 const app = express();
 app.use(express.json());
@@ -30,15 +34,23 @@ const context = {
   today: '2026-12-02',
 };
 
+const NOTHING = {
+  stops: null, airlines: null, outboundFrom: null, outboundTo: null, returnFrom: null, returnTo: null,
+  priceMin: null, priceMax: null, priceCurrency: null, maxJourneyHours: null, maxLayoverHours: null,
+  baggage: null, refundable: null, originAirports: null, destAirports: null, sort: null, newDate: null, otherCity: null,
+};
+
+const claudeSays = (fields) => parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: { ...NOTHING, ...fields } });
+
 const ask = (body) => request(app).post('/api/chat/flight-filters').send(body);
 
 beforeEach(() => {
-  generateJson.mockReset();
+  parse.mockReset();
 });
 
 describe('POST /api/chat/flight-filters', () => {
   it('answers with the checked filters', async () => {
-    generateJson.mockResolvedValue({ airlines: ['Emirates', 'IndiGo'], stops: [0] });
+    claudeSays({ airlines: ['Emirates', 'IndiGo'], stops: [0] });
 
     const res = await ask({ text: 'nonstop on IndiGo or Emirates', context });
 
@@ -49,27 +61,37 @@ describe('POST /api/chat/flight-filters', () => {
     expect(res.body.newSearch).toBeNull();
   });
 
-  it('asks Gemini for every field in a fixed order, stops first', () => {
-    expect(FILTER_SCHEMA.propertyOrdering).toEqual(Object.keys(FILTER_SCHEMA.properties));
-    expect(FILTER_SCHEMA.propertyOrdering[0]).toBe('stops');
+  it('asks Claude Haiku 5.5 for the answer in a fixed shape, with thinking off and no temperature', async () => {
+    claudeSays({});
+
+    await ask({ text: 'nonstop', context });
+
+    const call = parse.mock.calls[0][0];
+    expect(call.model).toBe('claude-haiku-5-5');
+    expect(call.thinking).toEqual({ type: 'disabled' });
+    expect(call.output_config.effort).toBe('low');
+    expect(call.output_config.format.type).toBe('json_schema');
+    expect(call).not.toHaveProperty('temperature');
+    expect(clientOptions.at(-1)).toEqual({ timeout: 8000, maxRetries: 1 });
   });
 
   it('sends only the sentence and the page facts', async () => {
-    generateJson.mockResolvedValue({});
+    claudeSays({});
 
     await ask({ text: 'evening flights', context: { ...context, email: 'riya@example.com', name: 'Riya Sharma' } });
 
-    const { prompt } = generateJson.mock.calls[0][0];
-    expect(prompt).toContain('evening flights');
-    expect(prompt).toContain('IndiGo');
-    expect(prompt).not.toContain('riya@example.com');
-    expect(prompt).not.toContain('Riya Sharma');
+    const { system, messages } = parse.mock.calls[0][0];
+    const sent = `${system}\n${JSON.stringify(messages)}`;
+    expect(messages[0].content).toContain('<request>evening flights</request>');
+    expect(messages[0].content).toContain('IndiGo');
+    expect(sent).not.toContain('riya@example.com');
+    expect(sent).not.toContain('Riya Sharma');
   });
 
   it('refuses an empty or too-long sentence', async () => {
     expect((await ask({ text: '   ', context })).status).toBe(400);
     expect((await ask({ text: 'x'.repeat(301), context })).status).toBe(400);
-    expect(generateJson).not.toHaveBeenCalled();
+    expect(parse).not.toHaveBeenCalled();
   });
 
   it('refuses a context without airlines', async () => {
@@ -77,31 +99,20 @@ describe('POST /api/chat/flight-filters', () => {
     expect((await ask({ text: 'nonstop', context: withoutAirlines })).status).toBe(400);
   });
 
-  it('asks once more when Gemini is busy', async () => {
-    generateJson
-      .mockRejectedValueOnce(new Error('{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}'))
-      .mockResolvedValueOnce({ stops: [0] });
-
-    const res = await ask({ text: 'nonstop', context });
-
-    expect(res.status).toBe(200);
-    expect(res.body.filters).toEqual({ stops: [0] });
-    expect(generateJson).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not ask again after a timeout', async () => {
-    generateJson.mockRejectedValue(new Error('Gemini timed out after 6000 ms'));
-
-    expect((await ask({ text: 'nonstop', context })).status).toBe(503);
-    expect(generateJson).toHaveBeenCalledTimes(1);
-  });
-
-  it('answers 503 when Gemini fails', async () => {
-    generateJson.mockRejectedValue(new Error('Gemini timed out'));
+  it('answers 503 when the call fails', async () => {
+    parse.mockRejectedValue(new Error('Request timed out.'));
 
     const res = await ask({ text: 'nonstop', context });
 
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: "Couldn't read that, please use the filters." });
+  });
+
+  it('answers 503 when Claude declines or gives no answer', async () => {
+    parse.mockResolvedValue({ stop_reason: 'refusal', parsed_output: null });
+    expect((await ask({ text: 'nonstop', context })).status).toBe(503);
+
+    parse.mockResolvedValue({ stop_reason: 'max_tokens', parsed_output: null });
+    expect((await ask({ text: 'nonstop', context })).status).toBe(503);
   });
 });
