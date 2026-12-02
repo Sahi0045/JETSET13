@@ -48,6 +48,23 @@ const isRealDate = (iso) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso;
 };
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+const shiftDays = (iso, days) => {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+const weekdayNear = (name, departDate, today) => {
+  const target = WEEKDAYS.indexOf(String(name ?? '').trim().toLowerCase());
+  if (target < 0 || !isRealDate(departDate)) return null;
+  const searched = new Date(`${departDate}T12:00:00Z`).getUTCDay();
+  const offset = ((target - searched + 10) % 7) - 3;
+  const date = shiftDays(departDate, offset);
+  return today && date < today ? shiftDays(date, 7) : date;
+};
+
 const airportsWithin = (asked, available, direction, notes) => {
   const codes = asList(available).map((code) => String(code).toUpperCase());
   const kept = [];
@@ -117,7 +134,8 @@ export const sanitizeFilterReply = (raw, context) => {
 
   const sort = SORT_ORDERS.includes(answer.sort) ? answer.sort : null;
 
-  const newDate = String(answer.newDate ?? '');
+  const namedDate = String(answer.newDate ?? '');
+  const newDate = isRealDate(namedDate) ? namedDate : weekdayNear(answer.newWeekday, ctx.departDate, ctx.today) ?? '';
   const newSearch = isRealDate(newDate)
     && newDate !== ctx.departDate
     && (!ctx.today || newDate >= ctx.today)
