@@ -6,7 +6,8 @@ const OFFERINGS = VISA_SERVICES_VISIBLE
   ? 'flights, hotels, cruises, vacation packages, and visa services'
   : 'flights, hotels, cruises, and vacation packages';
 export const SITE_URL = 'https://www.jetsetterss.com';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logos/jetsetters_3d_logo_final.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logos/jetsetters-og.png`;
+export const SITE_LOGO = `${SITE_URL}/images/logos/jetsetters-logo-1200.png`;
 
 export const MAX_TITLE_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 155;
@@ -40,7 +41,7 @@ export const SITE_WIDE_SCHEMA = [
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
-      url: DEFAULT_OG_IMAGE,
+      url: SITE_LOGO,
     },
     description: `Jetsetters is a luxury travel platform offering ${OFFERINGS} with personalized expert support.`,
     contactPoint: {
@@ -201,7 +202,7 @@ export const ROUTE_SEO = {
         description: 'Handpicked vacation packages combining flights, hotels, and curated activities into one expertly planned travel experience.',
         brand: { '@type': 'Brand', name: 'Jetsetters' },
         url: `${SITE_URL}/packages`,
-        image: `${SITE_URL}/images/logos/jetsetters_3d_logo_final.png`,
+        image: DEFAULT_OG_IMAGE,
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'USD',

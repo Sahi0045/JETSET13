@@ -94,17 +94,16 @@
     }
 
     .navbar-tagline {
-      font-size: 14px;
+      font-family: 'Inter', 'Lato', system-ui, sans-serif;
+      font-size: 9.5px;
       font-weight: 700;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.32em;
       color: #055B75;
-      letter-spacing: 1px;
-      margin-top: -4px;
-      font-family: 'Brush Script MT', 'Comic Sans MS', cursive;
-      font-style: italic;
+      margin-top: 3px;
+      margin-left: 33.7px;
       white-space: nowrap;
-      text-shadow: 1px 1px 0px rgba(255, 255, 255, 0.5);
-      transform: rotate(-3deg);
-      margin-right: 4px;
     }
 
     .navbar.scrolled .navbar-tagline {
@@ -611,6 +610,11 @@
       .logo img {
         width: auto;
         height: 38px;
+      }
+
+      .navbar-tagline {
+        font-size: 8.5px;
+        margin-left: 29.1px;
       }
 
       /* Animated hamburger icon */

@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaShieldAlt, FaGlobeAmericas, FaTags, FaArrowLeft } from 'react-icons/fa';
 import './loginV2.css';
 
-const LOGO_WEBP = '/images/logos/WhatsApp_Image_2026-01-22_at_12.05.24_AM-removebg-preview.webp';
-const LOGO_PNG = '/images/logos/WhatsApp_Image_2026-01-22_at_12.05.24_AM-removebg-preview.png';
+const LOGO_SRC = '/images/logos/jetsetters-logo-white.svg';
 
 /**
  * The brand-teal frame that sign-in, sign-up and the password pages share: the
@@ -20,10 +19,7 @@ export default function AuthShell({ children }) {
                     <div className="jsl-hero-overlay" />
                     <div className="jsl-hero-content">
                         <Link to="/" className="jsl-hero-brand" aria-label="Jetsetters home">
-                            <picture>
-                                <source srcSet={LOGO_WEBP} type="image/webp" />
-                                <img src={LOGO_PNG} alt="Jetsetters" className="jsl-hero-logo" />
-                            </picture>
+                            <img src={LOGO_SRC} alt="Jetsetters" className="jsl-hero-logo" />
                         </Link>
 
                         <h1 className="jsl-hero-title">
@@ -61,10 +57,7 @@ export default function AuthShell({ children }) {
                         {/* Teal brand header for mobile (full hero hidden on small screens) */}
                         <div className="jsl-mobile-hero">
                             <Link to="/" className="jsl-mobile-brand" aria-label="Jetsetters home">
-                                <picture>
-                                    <source srcSet={LOGO_WEBP} type="image/webp" />
-                                    <img src={LOGO_PNG} alt="Jetsetters" />
-                                </picture>
+                                <img src={LOGO_SRC} alt="Jetsetters" />
                             </Link>
                             <p className="jsl-mobile-tagline">Your next journey begins here.</p>
                         </div>

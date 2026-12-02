@@ -158,7 +158,7 @@ const FlightETicket = forwardRef(({ bookingData }, ref) => {
                 <div className="bg-[#055B75] text-white p-8 flex justify-between items-center print-header">
                     <div>
                         <h1 className="text-3xl font-bold tracking-wider italic">Jetsetters</h1>
-                        <p className="text-sm text-blue-200 tracking-widest mt-1">JET SET GO</p>
+                        <p className="text-sm text-blue-200 tracking-widest mt-1">MILES OF SMILES</p>
                     </div>
                     <div className="text-right">
                         <h2 className="text-2xl font-bold uppercase tracking-widest">{documentTitle}</h2>

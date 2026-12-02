@@ -30,7 +30,7 @@
 
 export const BRAND = {
   name: 'Jetsetters',
-  tagline: 'Jet Set Go',
+  tagline: 'Miles of Smiles',
   primary: '#055B75',
   primaryDark: '#034457',
   accent: '#0890BC',
@@ -41,7 +41,7 @@ export const BRAND = {
   line: '#E4EBEF',
   surface: '#F7FAFB',
   bg: '#EEF3F5',
-  logo: 'https://www.jetsetterss.com/images/logos/WhatsApp_Image_2026-01-22_at_12.05.24_AM-removebg-preview.png',
+  logo: 'https://www.jetsetterss.com/images/logos/jetsetters-logo-email.png',
   site: 'https://www.jetsetterss.com',
   supportEmail: 'support@jetsetterss.com',
   supportPhone: '(877) 538-7380',
@@ -140,7 +140,7 @@ export function renderBrandedEmail({
 
         <!-- Logo on white: the mark was drawn for a light ground. -->
         <tr><td class="jsPad" align="left" style="padding:24px 40px 20px;">
-          <img src="${BRAND.logo}" alt="${BRAND.name}" height="34" style="height:34px; width:auto; border:0; display:block;" />
+          <img src="${BRAND.logo}" alt="${BRAND.name} - ${BRAND.tagline}" width="186" height="55" style="width:186px; height:55px; border:0; display:block;" />
         </td></tr>
 
         ${hero}
@@ -167,7 +167,7 @@ export function renderBrandedEmail({
             <a href="${BRAND.instagram}" style="color:${BRAND.muted}; text-decoration:none;">Instagram</a>
           </p>
           <p style="margin:0; font-family:${FONT}; font-size:11px; line-height:1.6; color:#9AA8B2;">
-            © ${BRAND.year} ${BRAND.name}. All rights reserved.<br />
+            © ${BRAND.year} ${BRAND.name} Corporation. All rights reserved.<br />
             You are receiving this because of activity on your Jetsetters account.
           </p>
         </td></tr>
