@@ -770,7 +770,7 @@ export const ROUTE_SEO = {
   },
   '/membership': {
     title: 'Jetsetters Membership Benefits',
-    description: 'Explore Jetsetters membership plans and unlock exclusive travel perks, priority support, and member-only deals on every booking.',
+    description: 'Jetsetters membership: a prepaid 1-month or 12-month pass with a discount on our service fee for every flight, priority support and member-only deals.',
     schema: [breadcrumb({ name: 'Membership' })],
   },
   '/help': {

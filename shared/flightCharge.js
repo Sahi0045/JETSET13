@@ -50,8 +50,9 @@ export const MIN_CARD_CHARGE = 1;
  * @param {object} p.config      price settings: flight_taxes_fees, flight_taxes_fees_percentage
  * @param {number} [p.discount]  coupon discount, already computed on the fare
  * @param {number} [p.walletAmount]  Jet Coins in dollars, taken off after the coupon
+ * @param {number} [p.memberRate]  a member's discount on the service fee, 0..1
  */
-export function computeFlightCharge({ fareTotal, passengers, travellerTypes, config, discount = 0, walletAmount = 0 } = {}) {
+export function computeFlightCharge({ fareTotal, passengers, travellerTypes, config, discount = 0, walletAmount = 0, memberRate = 0 } = {}) {
   const fare = roundMoney(fareTotal);
   const types = Array.isArray(travellerTypes) && travellerTypes.length > 0
     ? travellerTypes.map((type) => String(type || 'ADULT').toUpperCase())
@@ -69,7 +70,14 @@ export function computeFlightCharge({ fareTotal, passengers, travellerTypes, con
   const seated = types ? types.filter((type) => type !== LAP_INFANT).length : count;
   const fixedFee = roundMoney(fixedPerPassenger * seated);
   const percentageFee = roundMoney((fare * percentage) / 100);
-  const serviceFee = roundMoney(fixedFee + percentageFee);
+  const serviceFeeBeforeMember = roundMoney(fixedFee + percentageFee);
+  // A member's discount comes off the service fee only, never the airline fare
+  // (owner's decision, 2026-12-04). `serviceFee` is net of it, so every reader
+  // that adds fare + serviceFee - coupon - coins still reaches the total.
+  const rate = Number(memberRate);
+  const appliedMemberRate = Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
+  const memberDiscount = roundMoney(serviceFeeBeforeMember * appliedMemberRate);
+  const serviceFee = roundMoney(serviceFeeBeforeMember - memberDiscount);
   const subtotal = roundMoney(fare + serviceFee);
   // Never more than the fare: a coupon takes nothing off the service fee.
   const appliedDiscount = roundMoney(Math.min(Math.max(Number(discount) || 0, 0), fare));
@@ -84,6 +92,9 @@ export function computeFlightCharge({ fareTotal, passengers, travellerTypes, con
     fixedFeeByType: types ? fixedFeeByType(types, fixedPerPassenger, fixedFee) : null,
     percentage,
     percentageFee,
+    serviceFeeBeforeMember,
+    memberRate: appliedMemberRate,
+    memberDiscount,
     serviceFee,
     subtotal,
     discount: appliedDiscount,

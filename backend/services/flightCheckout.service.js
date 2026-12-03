@@ -5,6 +5,7 @@ import { TRAVELLER_TYPES } from '../../shared/flightOrderBody.js';
 import { describeGroup, groupFromOffer } from '../../shared/travellerGroup.js';
 import { NAME_MISSING, travellerNameProblem } from '../../shared/passengerName.js';
 import { DEFAULT_PRICE_SETTINGS } from '../config/priceDefaults.js';
+import { getUserMembership } from '../config/membershipTiers.js';
 import { couponTripKey, evaluateCoupon } from './coupon.service.js';
 import { internalRequestHeaders } from '../utils/internalRequest.js';
 import { coinBandFareOf, coinLimitFor, maxWalletCoinsFor, WALLET_CHANGED_MESSAGE } from '../../shared/jetCoins.js';
@@ -391,10 +392,15 @@ export async function verifyFlightCharge({
   // on the review page - never from the traveller forms.
   const travellerTypes = travellerTypesOf(offer);
 
+  // A member's discount on the service fee, read here and never taken from the
+  // page. If membership cannot be read the fee is charged in full, and a page
+  // that showed the discount gets PRICE_CHANGED with the real total.
+  const memberRate = userId ? (await getUserMembership(client, userId)).discountRate : 0;
+
   let discount = 0;
   let coupon = null;
   if (couponCode) {
-    const beforeDiscount = computeFlightCharge({ fareTotal, travellerTypes, config });
+    const beforeDiscount = computeFlightCharge({ fareTotal, travellerTypes, config, memberRate });
     let evaluated;
     try {
       evaluated = await evaluateCoupon(client, {
@@ -424,7 +430,7 @@ export async function verifyFlightCharge({
     coupon = { id: evaluated.coupon.id, code: evaluated.coupon.code, discountAmount: discount };
   }
 
-  const afterCoupon = computeFlightCharge({ fareTotal, travellerTypes, config, discount });
+  const afterCoupon = computeFlightCharge({ fareTotal, travellerTypes, config, discount, memberRate });
 
   // A coupon worth the whole booking leaves nothing to charge, and a payment
   // page cannot be opened for $0.00. The page sent 0, and checkout answered
@@ -459,7 +465,7 @@ export async function verifyFlightCharge({
     if (coins > 0) wallet = { coins, amount: roundMoney(coins / 100) };
   }
 
-  const charge = computeFlightCharge({ fareTotal, travellerTypes, config, discount, walletAmount: wallet ? wallet.amount : 0 });
+  const charge = computeFlightCharge({ fareTotal, travellerTypes, config, discount, walletAmount: wallet ? wallet.amount : 0, memberRate });
 
   const requested = roundMoney(amount);
 

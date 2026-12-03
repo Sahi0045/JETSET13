@@ -20,8 +20,8 @@ describe('the service fee on the review page', () => {
     expect(review).toMatch(/travellerTypes: travellerTypesOf\(reviewState\?\.flightData\?\.originalOffer\)/);
     expect(review).toMatch(/travellerTypes: travellerTypesOf\(flightData\.originalOffer\)/);
     expect(checkout).toMatch(/const travellerTypes = travellerTypesOf\(offer\);/);
-    expect(checkout).toMatch(/computeFlightCharge\(\{ fareTotal, travellerTypes, config \}\)/);
-    expect(checkout).toMatch(/computeFlightCharge\(\{ fareTotal, travellerTypes, config, discount \}\)/);
+    expect(checkout).toMatch(/computeFlightCharge\(\{ fareTotal, travellerTypes, config, memberRate \}\)/);
+    expect(checkout).toMatch(/computeFlightCharge\(\{ fareTotal, travellerTypes, config, discount, memberRate \}\)/);
   });
 
   it('never passes a bare passenger count, which charges a lap infant', () => {

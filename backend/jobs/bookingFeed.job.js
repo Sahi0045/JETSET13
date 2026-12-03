@@ -205,10 +205,17 @@ function cancelledMessage(booking) {
   ].filter(Boolean).join('\n');
 }
 
+// Members get priority support (owner's decision, 2026-12-04). A member's
+// checkout took the member discount off the fee, so the charge says who is one.
+const MEMBER_LINE = ':star: *Member* · priority support';
+
 export function feedMessage(event, booking) {
-  if (event.kind === 'booked') return bookedMessage(booking);
-  if (event.kind === 'failed') return failedMessage(booking);
-  return cancelledMessage(booking);
+  const text = event.kind === 'booked' ? bookedMessage(booking)
+    : event.kind === 'failed' ? failedMessage(booking)
+      : cancelledMessage(booking);
+  if (!(Number(booking?.booking_details?.verified_charge?.memberDiscount) > 0)) return text;
+  const [first, ...rest] = text.split('\n');
+  return [first, MEMBER_LINE, ...rest].join('\n');
 }
 
 /** Events within the lookback, oldest first, that the log has not posted or is not posting now. */

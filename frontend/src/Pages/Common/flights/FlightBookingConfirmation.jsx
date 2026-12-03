@@ -11,6 +11,7 @@ import withPageElements from "../PageWrapper";
 import ChargeAmount from "../../../Components/ChargeAmount";
 import { CHARGE_CURRENCY, formatUsd } from "../../../utils/chargeDisplay";
 import { useSupabaseAuth } from "../../../contexts/SupabaseAuthContext";
+import useMembership from "../../../hooks/useMembership";
 import { clearFlightReview, readFlightReview, saveFlightReview } from "../../../utils/flightReviewResume";
 import { clearTravellerDraft, readTravellerDraft, saveTravellerDraft } from "../../../utils/flightTravellerDraft";
 import { cancelUrlFor, isCancelledReturn, readCancelledCheckout } from "../../../utils/cancelledCheckout";
@@ -94,6 +95,7 @@ function FlightBookingConfirmation() {
   // trip through login does not carry, so it is kept for this tab and read back
   // on return - see utils/flightReviewResume.js.
   const { user, loading: authLoading, renewServerSession } = useSupabaseAuth();
+  const memberRate = useMembership().discountRate;
   // Asked only for a signed-out visitor. Until it answers "on" - and whenever it
   // cannot answer - they are sent to log in, exactly as before the switch.
   const guestSwitch = useGuestFlightBooking({ enabled: !authLoading && !user });
@@ -687,7 +689,7 @@ function FlightBookingConfirmation() {
     // offer says which of them is a lap infant (no fixed fee).
     // Without the price settings there is no fee to state: computeFlightCharge
     // reads a missing config as a zero fee, so it is not asked until it exists.
-    const fee = config ? computeFlightCharge({ fareTotal, travellerTypes: travellerTypesOf(flightData.originalOffer), config }) : null;
+    const fee = config ? computeFlightCharge({ fareTotal, travellerTypes: travellerTypesOf(flightData.originalOffer), config, memberRate }) : null;
     const fixedFee = fee ? fee.fixedFee : null;
     const percentageFee = fee ? fee.percentageFee : null;
     const serviceFee = fee ? fee.serviceFee : null;
@@ -897,7 +899,7 @@ function FlightBookingConfirmation() {
   // Recompute when the airline's checked price arrives or the fee config changes.
   useEffect(() => {
     if (bookingDetails) updateFareSummary();
-  }, [pricedFare, priceConfig]);
+  }, [pricedFare, priceConfig, memberRate]);
 
   // Check the fare with the airline on arrival. Search results can be minutes
   // old, and a fare that had moved or expired used to be found only after the
@@ -1056,6 +1058,7 @@ function FlightBookingConfirmation() {
       fareTotal,
       travellerTypes: travellerTypesOf(reviewState?.flightData?.originalOffer),
       config: priceConfig,
+      memberRate,
     });
 
     setCalculatedFare({
@@ -1063,6 +1066,9 @@ function FlightBookingConfirmation() {
       baseFare: base,
       totalTax: Math.max(0, Math.round((fareTotal - base) * 100) / 100),
       serviceFee: charge.serviceFee,
+      serviceFeeBeforeMember: charge.serviceFeeBeforeMember,
+      memberDiscount: charge.memberDiscount,
+      memberRate: charge.memberRate,
       totalAmount: charge.total,
       passengers: charge.passengers,
       currency: pricedFare?.currency || searched.currency || 'USD'
@@ -2597,7 +2603,18 @@ function FlightBookingConfirmation() {
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-bold text-gray-800">Platform Fee</div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-800 whitespace-nowrap"><ChargeAmount amount={calculatedFare.serviceFee} /></div>
+                    <div className="text-sm font-semibold text-gray-800 whitespace-nowrap"><ChargeAmount amount={calculatedFare.serviceFeeBeforeMember ?? calculatedFare.serviceFee} /></div>
+                  </div>
+                )}
+
+                {calculatedFare.memberDiscount > 0 && (
+                  <div className="flex items-start gap-3 py-3 border-b border-gray-100" data-member-discount="">
+                    <PlusCircle className="h-5 w-5 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-bold text-gray-800">Member discount</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{Math.round(calculatedFare.memberRate * 100)}% off the platform fee</div>
+                    </div>
+                    <div className="text-sm font-semibold text-emerald-600 whitespace-nowrap">- <ChargeAmount amount={calculatedFare.memberDiscount} /></div>
                   </div>
                 )}
 

@@ -281,3 +281,18 @@ describe('posting', () => {
     expect(calls.upserts).toEqual([]);
   });
 });
+
+describe('a member booking in the feed', () => {
+  it('says the customer is a member, so the desk handles it first', () => {
+    const member = booked({ booking_details: { verified_charge: { total: 147.9, memberDiscount: 3.1 } } });
+    const text = feedMessage({ kind: 'booked' }, member);
+
+    expect(text.split('\n')[1]).toBe(':star: *Member* · priority support');
+    expect(feedMessage({ kind: 'cancelled' }, booked({ status: 'cancelled', booking_details: { verified_charge: { memberDiscount: 3.1 }, cancellation: cancellation() } }))).toContain(':star: *Member*');
+  });
+
+  it('says nothing about membership for anyone else', () => {
+    expect(feedMessage({ kind: 'booked' }, booked())).not.toContain('Member');
+  });
+});
+

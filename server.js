@@ -49,6 +49,7 @@ import { startBookingQueueWorker } from "./backend/jobs/bookingQueue.job.js";
 import { logCutoverRisks } from "./backend/services/amadeusSoap/config.js";
 import { startTicketSyncJob } from "./backend/jobs/ticketSync.job.js";
 import { startWalletEarnJob } from "./backend/jobs/walletEarn.job.js";
+import { startMembershipReminderJob } from "./backend/jobs/membershipReminder.job.js";
 import { startNeedsReviewAlertJob } from "./backend/jobs/needsReviewAlert.job.js";
 import { startPaymentFailureAlertJob } from "./backend/jobs/paymentFailureAlert.job.js";
 import { startBookingFeedJob } from "./backend/jobs/bookingFeed.job.js";
@@ -361,6 +362,8 @@ if (process.env.NODE_ENV !== "test") {
     // Credits Jet Coins on flights whose free-cancellation window has closed,
     // and settles coins held for checkouts that were never paid.
     startWalletEarnJob();
+    // Emails members before their prepaid pass ends; membership never renews on its own.
+    startMembershipReminderJob();
   });
   // Crash guards + graceful shutdown (drain in-flight requests on SIGTERM/SIGINT)
   installProcessGuards({ server });

@@ -63,8 +63,8 @@ export default function useMembership() {
     endDate,
     isActive: active,
     discountRate: active ? getDiscountRate(tier) : 0,
-    label: active ? (MEMBERSHIP_TIERS[tier]?.shortLabel || 'Premium') : null,
-    fullLabel: active ? (MEMBERSHIP_TIERS[tier]?.label || 'Premium') : null,
+    label: active ? (MEMBERSHIP_TIERS[tier]?.shortLabel || 'Member') : null,
+    fullLabel: active ? (MEMBERSHIP_TIERS[tier]?.label || 'Member') : null,
     // Helper: member discount amount for a given base price
     discountFor: (amount) => memberDiscountAmount(amount, tier, endDate),
   };
