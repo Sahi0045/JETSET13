@@ -130,9 +130,9 @@ const Navbar = ({ forceScrolled }) => {
           <div className="logo-container">
             <div className="logo">
               <img
-                src="/images/logos/jetsetters-logo.svg"
+                src="/images/logos/jetsetters-logo-emblem.svg"
                 alt="Jetsetters"
-                width="395"
+                width="428"
                 height="93"
                 className="w-auto object-contain"
                 decoding="async"

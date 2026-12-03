@@ -161,15 +161,15 @@ const Footer = () => {
           <div className="md:w-1/4">
             <Link to="/" onClick={toTopIfHere('/')} className="inline-flex flex-col items-start" aria-label="Jetsetters home">
               <img
-                src="/images/logos/jetsetters-logo-white.svg"
+                src="/images/logos/jetsetters-logo-emblem-white.svg"
                 alt="Jetsetters"
-                width="395"
+                width="428"
                 height="93"
                 className="h-10 w-auto object-contain"
                 loading="lazy"
                 decoding="async"
               />
-              <span className="ml-[30.6px] mt-[3px] font-['Inter'] text-[10px] font-bold uppercase leading-none tracking-[0.38em] text-brand-sky">
+              <span className="ml-[45.1px] mt-[3px] font-['Inter'] text-[10px] font-bold uppercase leading-none tracking-[0.38em] text-brand-sky">
                 Miles of Smiles
               </span>
             </Link>
