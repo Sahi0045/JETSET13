@@ -371,7 +371,7 @@ const Navbar = ({ forceScrolled }) => {
             Request
           </Link>
           <Link to="/membership" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
-            ⭐ Premium
+            ⭐ Membership
           </Link>
 
           {/* Add Currency Selector to mobile menu */}
