@@ -5031,9 +5031,11 @@ function chargeBreakdownOf(charge) {
   const total = Number(charge?.total);
   if (!charge || !Number.isFinite(total)) return null;
   const figure = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  const memberDiscount = figure(charge.memberDiscount);
   return {
     fare: figure(charge.fare ?? charge.pricedFare?.total),
     serviceFee: figure(charge.serviceFee),
+    ...(memberDiscount > 0 ? { memberDiscount } : {}),
     discount: figure(charge.discount),
     walletAmount: figure(charge.walletAmount),
     walletCoins: figure(charge.walletCoins),
@@ -5073,10 +5075,12 @@ export function fareBreakdownOf(charge) {
   const serviceFee = Number.isFinite(Number(charge.serviceFee)) ? cents(charge.serviceFee) : cents(total + discount + walletAmount - fare);
   const base = Number(charge.pricedFare?.base);
   const baseFare = Number.isFinite(base) && base > 0 && base <= fare ? cents(base) : cents(fare);
+  const memberDiscount = Number(charge.memberDiscount) > 0 ? cents(charge.memberDiscount) : 0;
   return {
     baseFare,
     totalTax: cents(fare - baseFare),
     serviceFee,
+    ...(memberDiscount > 0 ? { memberDiscount } : {}),
     discount,
     walletAmount,
     totalAmount: cents(fare + serviceFee),

@@ -37,6 +37,7 @@ import { startTicketSyncJob } from './jobs/ticketSync.job.js';
 import { startNeedsReviewAlertJob } from './jobs/needsReviewAlert.job.js';
 import { startPaymentFailureAlertJob } from './jobs/paymentFailureAlert.job.js';
 import { startAbandonedCheckoutJob } from './jobs/abandonedCheckout.job.js';
+import { startMembershipReminderJob } from './jobs/membershipReminder.job.js';
 import { initializeDefaultTemplates } from './services/templateResponse.service.js';
 import { generateCallbackTemplate, generateAdminCallbackNotificationTemplate } from './services/email/templates.js';
 // Shared stability modules (same behavior across all 3 entry points)
@@ -307,6 +308,8 @@ const server = app.listen(PORT, () => {
     // Notices a ticket issued by hand, records it, sends the e-ticket.
     // Asleep outside production unless TICKET_SYNC_JOB=true.
     startTicketSyncJob();
+    // Asleep outside production unless ALERT_JOBS=true.
+    startMembershipReminderJob();
 
     // Initialize default email templates
     initializeDefaultTemplates().catch(e => console.error('[Templates] Init failed:', e.message));

@@ -308,7 +308,8 @@ function payment(t, booking) {
   const rows = charge
     ? [
       ['Airline fare, including taxes and airline charges', money(charge.fare)],
-      ['Jetsetters platform fee', money(charge.serviceFee)],
+      ['Jetsetters platform fee', money(Number(charge.serviceFee) + (Number(charge.memberDiscount) || 0))],
+      ...(Number(charge.memberDiscount) > 0 ? [['Member discount', `- ${money(charge.memberDiscount)}`]] : []),
       ...(Number(charge.discount) > 0 ? [['Discount', `- ${money(charge.discount)}`]] : []),
       ...(Number(charge.walletAmount) > 0 ? [['Paid with Jet Coins', `- ${money(charge.walletAmount)}`]] : []),
     ]

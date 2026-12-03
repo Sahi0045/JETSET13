@@ -668,14 +668,14 @@ export default function ProfilePage() {
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none">
                     <path d="M12 2l2.9 6.9L22 9.6l-5 4.6 1.4 7.1L12 17.8 5.6 21.3 7 14.2 2 9.6l7.1-.7z" />
                   </svg>
-                  {membership.fullLabel || 'Premium'}
+                  Member
                 </span>
               )}
             </div>
             <p className="profile-email">{data.email}</p>
             {membership.isActive && membership.endDate && (
               <p className="profile-membership-note">
-                Premium active · renews {new Date(membership.endDate).toLocaleDateString()}
+                Member until {new Date(membership.endDate).toLocaleDateString()}
               </p>
             )}
           </div>
@@ -719,21 +719,21 @@ export default function ProfilePage() {
                     <p className="membership-title">Checking membership…</p>
                   ) : membership.isActive ? (
                     <>
-                      <p className="membership-title">{membership.fullLabel} Member</p>
+                      <p className="membership-title">Jetsetters Member · {membership.fullLabel}</p>
                       <p className="membership-sub">
-                        {Math.round(membership.discountRate * 100)}% off all bookings · free seat selection
-                        {membership.endDate ? ` · renews ${new Date(membership.endDate).toLocaleDateString()}` : ''}
+                        {Math.round(membership.discountRate * 100)}% off the service fee on flights · priority support
+                        {membership.endDate ? ` · until ${new Date(membership.endDate).toLocaleDateString()}` : ''}
                       </p>
                     </>
                   ) : (
                     <>
-                      <p className="membership-title">You're on the Free plan</p>
-                      <p className="membership-sub">Go Premium for discounts and free seat selection.</p>
+                      <p className="membership-title">You're not a member yet</p>
+                      <p className="membership-sub">Save on the service fee of every flight, with priority support.</p>
                     </>
                   )}
                 </div>
                 <button type="button" className="membership-cta" onClick={() => navigate('/membership')}>
-                  {membership.isActive ? 'Manage' : 'Upgrade'}
+                  {membership.isActive ? 'Extend' : 'Join'}
                 </button>
               </section>
 

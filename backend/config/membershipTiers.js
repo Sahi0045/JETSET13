@@ -1,20 +1,21 @@
-// Single source of truth for membership tiers on the backend.
+// Single source of truth for membership on the backend.
 // Mirror of frontend/src/config/membership.js — keep in sync.
 //
-// Used to verify/record member discounts server-side when creating
-// payment sessions, so the benefit cannot be spoofed by the client.
+// Membership is a prepaid pass (owner's decision, 2026-12-04): no automatic
+// charge. The discount comes off the Jetsetters service fee only, never the
+// airline fare. Checkout reads it here, so the page cannot claim it.
 
 export const MEMBERSHIP_TIERS = {
-  premium_monthly: { id: 'premium_monthly', label: 'Monthly Premium', discountRate: 0.05 },
-  premium_annual: { id: 'premium_annual', label: 'Annual Jetsetter', discountRate: 0.10 },
+  premium_monthly: { id: 'premium_monthly', label: '1-month pass', discountRate: 0.05, price: 9.99, months: 1 },
+  premium_annual: { id: 'premium_annual', label: '12-month pass', discountRate: 0.10, price: 95, months: 12 },
 };
 
 export function getDiscountRate(tier) {
-  return MEMBERSHIP_TIERS[tier]?.discountRate || 0;
+  return Object.hasOwn(MEMBERSHIP_TIERS, tier) ? MEMBERSHIP_TIERS[tier].discountRate : 0;
 }
 
 export function isPremiumTier(tier) {
-  return !!MEMBERSHIP_TIERS[tier];
+  return Object.hasOwn(MEMBERSHIP_TIERS, tier);
 }
 
 export function isMembershipActive(tier, endDate) {
@@ -25,26 +26,33 @@ export function isMembershipActive(tier, endDate) {
 }
 
 /**
- * Look up a user's active membership from the users table and return the
- * discount rate to apply. Returns { tier, active, discountRate }.
- * `supabase` is a configured client (service role).
+ * A user's membership, from their paid passes (`user_subscriptions`, the
+ * record checkout writes and the admin panel edits): the active pass that
+ * ends last. Returns { tier, endDate, active, discountRate }. A read that
+ * fails is no membership, so the full fee is charged rather than a discount
+ * guessed.
  */
 export async function getUserMembership(supabase, userId) {
-  if (!supabase || !userId) return { tier: null, active: false, discountRate: 0 };
+  const none = { tier: null, endDate: null, active: false, discountRate: 0 };
+  if (!supabase || !userId) return none;
   try {
     const { data, error } = await supabase
-      .from('users')
-      .select('subscription_tier, subscription_end_date')
-      .eq('id', userId)
-      .single();
-    if (error || !data) return { tier: null, active: false, discountRate: 0 };
-    const active = isMembershipActive(data.subscription_tier, data.subscription_end_date);
+      .from('user_subscriptions')
+      .select('plan_type, end_date')
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .order('end_date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return none;
+    const active = isMembershipActive(data.plan_type, data.end_date);
     return {
-      tier: data.subscription_tier || null,
+      tier: data.plan_type || null,
+      endDate: data.end_date || null,
       active,
-      discountRate: active ? getDiscountRate(data.subscription_tier) : 0,
+      discountRate: active ? getDiscountRate(data.plan_type) : 0,
     };
   } catch {
-    return { tier: null, active: false, discountRate: 0 };
+    return none;
   }
 }

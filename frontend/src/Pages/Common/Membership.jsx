@@ -1,11 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Crown, Tag, Headphones, Armchair, Sparkles, ShieldCheck, RefreshCw, Clock } from 'lucide-react';
+import { CalendarCheck, Check, Crown, Headphones, Mail, ShieldCheck, Tag } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import SubscriptionService from '../../Services/SubscriptionService';
 import { useSubscriptionStatus } from '../../hooks/queries';
 import { useSupabaseAuth } from '../../contexts/SupabaseAuthContext';
+import { MEMBERSHIP_TIERS, isMembershipActive } from '../../config/membership';
+
+const MONTHLY = MEMBERSHIP_TIERS.premium_monthly;
+const ANNUAL = MEMBERSHIP_TIERS.premium_annual;
+
+const usd = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+const longDate = (iso) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const highlights = [
+  { icon: Tag, title: 'Save on every flight', desc: '5-10% off our service fee' },
+  { icon: Headphones, title: 'Priority support', desc: 'Your bookings handled first' },
+  { icon: Mail, title: 'Member-only deals', desc: 'Offers by email, just for members' },
+  { icon: CalendarCheck, title: 'No auto-charge', desc: 'We remind you before it ends' },
+];
 
 const Membership = () => {
   const [loading, setLoading] = useState(false);
@@ -14,56 +28,48 @@ const Membership = () => {
   const navigate = useNavigate();
   const { user } = useSupabaseAuth();
   const { data: subData, refetch: refetchStatus } = useSubscriptionStatus(user?.id);
-  const userStatus = subData?.data || null;
+  const status = subData?.data || null;
+  const active = isMembershipActive(status?.subscription_tier, status?.subscription_end_date);
+  const endedOn = !active && status?.subscription_end_date && new Date(status.subscription_end_date) < new Date()
+    ? status.subscription_end_date
+    : null;
+  const confirmedTx = useRef(null);
 
   useEffect(() => {
     const query = new URLSearchParams(location.search);
-    const status = query.get('status');
+    const result = query.get('status');
     const tx = query.get('tx');
 
-    if (status === 'cancel') {
-      setStatusMessage({ type: 'error', text: 'Checkout was cancelled.' });
+    if (result === 'cancel') {
+      setStatusMessage({ type: 'error', text: 'Checkout was cancelled. You have not been charged.' });
+      return;
     }
+    if (result !== 'success') return;
+    if (!tx) {
+      setStatusMessage({ type: 'success', text: 'Thank you! If you just paid, your membership will appear once the payment is confirmed.' });
+      return;
+    }
+    // Confirm each payment once: the membership starts on the first answer.
+    if (confirmedTx.current === tx) return;
+    confirmedTx.current = tx;
 
-    const run = async () => {
-      if (status === 'success' && tx) {
-        const complete = await SubscriptionService.completeAfterPayment(tx, user?.id || null);
-        if (complete.success) {
-          setStatusMessage({
-            type: 'success',
-            text: complete.alreadyActive
-              ? 'Your Premium subscription is already active.'
-              : 'Welcome to Premium! Your subscription is now active.',
-          });
-        } else if (user?.id) {
-          setStatusMessage({
-            type: 'error',
-            text:
-              complete.message ||
-              'We could not confirm your payment yet. If you were charged, contact support with your receipt.',
-          });
-        } else {
-          setStatusMessage({
-            type: 'success',
-            text: 'Thank you for completing checkout. Log in to refresh your membership status.',
-          });
-        }
-      } else if (status === 'success') {
+    SubscriptionService.completeAfterPayment(tx).then((complete) => {
+      if (complete.success) {
         setStatusMessage({
           type: 'success',
-          text: 'Thank you! If you just paid, your subscription will appear once confirmed.',
+          text: complete.alreadyActive ? 'Your membership is already active.' : 'Welcome! Your membership is now active.',
+        });
+        refetchStatus();
+      } else {
+        setStatusMessage({
+          type: 'error',
+          text: complete.message || 'We could not confirm your payment yet. If you were charged, contact support with your receipt.',
         });
       }
-
-      if (user && user.id) {
-        await refetchStatus();
-      }
-    };
-
-    run();
+    });
   }, [location.search]);
 
-  const handleSubscribe = async (planId, planName, price) => {
+  const handleBuy = async (planId) => {
     if (!user) {
       navigate('/login', { state: { returnUrl: '/membership' } });
       return;
@@ -71,60 +77,30 @@ const Membership = () => {
 
     setLoading(true);
     setStatusMessage(null);
-
-    try {
-      const response = await SubscriptionService.createCheckoutSession({
-        planId,
-        planName,
-        price,
-        email: user.email,
-        userId: user.id,
-        returnOrigin: window.location.origin
-      });
-
-      if (response.success && response.checkoutUrl) {
-        window.location.href = response.checkoutUrl;
-      } else {
-        setStatusMessage({ type: 'error', text: response.message || 'Failed to initialize checkout.' });
-        setLoading(false);
-      }
-    } catch (err) {
-      setStatusMessage({ type: 'error', text: 'An unexpected error occurred.' });
-      setLoading(false);
+    const response = await SubscriptionService.createCheckoutSession({ planId });
+    if (response.success && response.checkoutUrl) {
+      window.location.href = response.checkoutUrl;
+      return;
     }
+    if (response.httpStatus === 401) {
+      navigate('/login', { state: { returnUrl: '/membership' } });
+      return;
+    }
+    setStatusMessage({ type: 'error', text: response.message || 'Failed to open the payment page. Please try again.' });
+    setLoading(false);
   };
 
-  const isPremium = userStatus?.subscription_tier === 'premium_monthly' || userStatus?.subscription_tier === 'premium_annual';
-  const isMonthlyCurrent = userStatus?.subscription_tier === 'premium_monthly';
-  const isAnnualCurrent = userStatus?.subscription_tier === 'premium_annual';
-
-  const highlights = [
-    { icon: Tag, title: 'Member discounts', desc: 'Up to 10% off every booking' },
-    { icon: Headphones, title: 'Priority support', desc: '24/7 VIP assistance' },
-    { icon: Armchair, title: 'Free seat selection', desc: 'Complimentary on flights' },
-    { icon: Sparkles, title: 'Early access', desc: 'Flash sales & flash deals' },
-  ];
-
-  const monthlyBenefits = [
-    '5% discount on all bookings',
-    'Priority 24/7 support',
-    'Free standard seat selection',
-    'Monthly travel newsletter',
-  ];
-  const annualBenefits = [
-    '10% discount on all bookings',
-    'VIP priority support',
-    'Free premium seat selection',
-    'Free checked baggage (when available)',
-    'Early access to flash sales',
-  ];
+  const buyLabel = (plan) => {
+    if (loading) return 'Opening payment…';
+    if (active) return `Add ${plan.months === 1 ? '1 month' : '12 months'}`;
+    return `Buy ${plan.label}`;
+  };
 
   return (
     <div className="min-h-screen bg-[#F1FBFD] font-sans flex flex-col">
       <Navbar />
 
       <main className="flex-grow">
-        {/* Hero */}
         <section className="relative overflow-hidden">
           <div
             className="absolute inset-0 opacity-[0.06] pointer-events-none"
@@ -132,19 +108,18 @@ const Membership = () => {
           />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 text-center">
             <span className="inline-flex items-center gap-2 bg-[#055B75]/10 text-[#055B75] text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-5">
-              <Crown size={14} /> Jetsetter Premium
+              <Crown size={14} /> Jetsetters Membership
             </span>
             <h1 className="text-4xl md:text-5xl font-extrabold text-[#034457] mb-4 tracking-tight">
               Elevate every journey
             </h1>
             <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto">
-              Exclusive discounts on flights, priority support, and complimentary seat selection on every booking.
+              Save on every flight you book with us, get priority support and member-only deals.
             </p>
 
-            {/* Benefit highlights */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto mt-10">
-              {highlights.map((h, i) => (
-                <div key={i} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left">
+              {highlights.map((h) => (
+                <div key={h.title} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left">
                   <div className="w-11 h-11 rounded-xl bg-[#0890BC]/10 text-[#0890BC] flex items-center justify-center mb-3">
                     <h.icon size={20} />
                   </div>
@@ -163,94 +138,101 @@ const Membership = () => {
             </div>
           )}
 
-          {isPremium && (
-            <div className="mb-12 p-6 bg-gradient-to-r from-[#F0FAFC] to-[#E3F1F6] border border-[#B9D0DC] rounded-2xl max-w-3xl mx-auto text-center shadow-sm">
+          {active && (
+            <div className="mb-12 p-6 bg-gradient-to-r from-[#F0FAFC] to-[#E3F1F6] border border-[#B9D0DC] rounded-2xl max-w-3xl mx-auto text-center shadow-sm" data-membership-active="">
               <span className="inline-flex p-3 bg-[#055B75] text-white rounded-full mb-4">
                 <Crown className="w-7 h-7" />
               </span>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">You're a Premium Member!</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">You're a Jetsetters member</h2>
               <p className="text-gray-600 mb-1">
-                Your subscription is active and renews on {userStatus?.subscription_end_date ? new Date(userStatus.subscription_end_date).toLocaleDateString() : '—'}.
+                Your membership runs until {status?.subscription_end_date ? longDate(status.subscription_end_date) : '—'}.
               </p>
-              <p className="text-sm font-medium text-[#055B75]">Explore the world with your exclusive benefits.</p>
+              <p className="text-sm font-medium text-[#055B75]">Buying another pass adds its time to the end of this one.</p>
             </div>
           )}
 
-          {/* Pricing cards */}
+          {endedOn && (
+            <div className="mb-12 p-5 bg-white border border-[#B9D0DC] rounded-2xl max-w-3xl mx-auto text-center" data-membership-ended="">
+              <p className="text-gray-700 font-medium">Your membership ended on {longDate(endedOn)}. Buy a pass below to start again.</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto items-stretch">
-            {/* Monthly */}
             <div className="bg-white rounded-3xl p-8 border border-gray-200 shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
               <div className="mb-6">
-                <h3 className="text-2xl font-bold text-gray-900 mb-1">Monthly Flexibility</h3>
-                <p className="text-gray-500 text-sm">Perfect for occasional travelers looking for quick benefits.</p>
+                <h3 className="text-2xl font-bold text-gray-900 mb-1">1-month pass</h3>
+                <p className="text-gray-500 text-sm">Try membership for a month.</p>
               </div>
               <div className="mb-6 flex items-end gap-1">
-                <span className="text-5xl font-extrabold text-[#034457]">$9.99</span>
-                <span className="text-gray-500 font-medium mb-2">/month</span>
+                <span className="text-5xl font-extrabold text-[#034457]">{usd(MONTHLY.price)}</span>
+                <span className="text-gray-500 font-medium mb-2">for 1 month</span>
               </div>
               <ul className="space-y-3.5 mb-8 flex-grow">
-                {monthlyBenefits.map((b, i) => (
-                  <li key={i} className="flex items-start text-gray-700">
+                {MONTHLY.perks.map((perk) => (
+                  <li key={perk} className="flex items-start text-gray-700">
                     <span className="w-5 h-5 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3 shrink-0 mt-0.5">
                       <Check size={13} />
                     </span>
-                    {b}
+                    {perk}
                   </li>
                 ))}
               </ul>
               <button
-                onClick={() => handleSubscribe('premium_monthly', 'Monthly Premium', 9.99)}
-                disabled={loading || isMonthlyCurrent}
+                onClick={() => handleBuy(MONTHLY.id)}
+                disabled={loading}
                 className="w-full py-4 px-6 rounded-xl font-bold text-white bg-[#034457] hover:bg-[#055B75] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Processing…' : isMonthlyCurrent ? 'Current Plan' : 'Subscribe Monthly'}
+                {buyLabel(MONTHLY)}
               </button>
             </div>
 
-            {/* Annual (most popular) */}
             <div className="relative rounded-3xl p-8 shadow-2xl flex flex-col text-white md:-translate-y-3"
               style={{ background: 'linear-gradient(155deg, #034457 0%, #055B75 55%, #0890BC 120%)' }}>
               <div className="absolute top-0 right-8 -translate-y-1/2">
                 <span className="bg-[#65B3CF] text-[#034457] text-xs font-bold uppercase tracking-widest py-1.5 px-4 rounded-full shadow">
-                  Most Popular
+                  Best value
                 </span>
               </div>
               <div className="mb-6 mt-2">
-                <h3 className="text-2xl font-bold mb-1">Annual Jetsetter</h3>
-                <p className="text-white/80 text-sm">Ultimate value for regular travelers. Save 20%.</p>
+                <h3 className="text-2xl font-bold mb-1">12-month pass</h3>
+                <p className="text-white/80 text-sm">For regular travellers. About 20% less than 12 monthly passes.</p>
               </div>
               <div className="mb-6 flex items-end gap-1">
-                <span className="text-5xl font-extrabold">$95.00</span>
-                <span className="text-white/80 font-medium mb-2">/year</span>
+                <span className="text-5xl font-extrabold">{usd(ANNUAL.price)}</span>
+                <span className="text-white/80 font-medium mb-2">for 12 months</span>
               </div>
               <ul className="space-y-3.5 mb-8 flex-grow">
-                {annualBenefits.map((b, i) => (
-                  <li key={i} className="flex items-start">
+                {ANNUAL.perks.map((perk) => (
+                  <li key={perk} className="flex items-start">
                     <span className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center mr-3 shrink-0 mt-0.5">
                       <Check size={13} />
                     </span>
-                    {b}
+                    {perk}
                   </li>
                 ))}
               </ul>
               <button
-                onClick={() => handleSubscribe('premium_annual', 'Annual Premium', 95.00)}
-                disabled={loading || isAnnualCurrent}
+                onClick={() => handleBuy(ANNUAL.id)}
+                disabled={loading}
                 className="w-full py-4 px-6 rounded-xl font-bold text-[#034457] bg-white hover:bg-gray-100 transition-colors disabled:opacity-90 disabled:cursor-not-allowed shadow-lg"
               >
-                {loading ? 'Processing…' : isAnnualCurrent ? 'Current Plan' : 'Subscribe Annually'}
+                {buyLabel(ANNUAL)}
               </button>
             </div>
           </div>
 
-          {/* Trust strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto mt-12">
+          <p className="max-w-3xl mx-auto mt-10 text-center text-sm text-gray-500" data-membership-terms="">
+            One payment, no automatic renewal: we email you before your pass ends. The member discount comes off the
+            Jetsetters service fee on flight bookings, not the airline fare. A pass bought while one is running starts when it ends.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto mt-8">
             {[
               { icon: ShieldCheck, label: 'Secure payments', desc: 'SSL-encrypted via ARC Pay' },
-              { icon: RefreshCw, label: 'Cancel anytime', desc: 'No long-term lock-in' },
-              { icon: Clock, label: '24/7 support', desc: 'We are always here to help' },
-            ].map((t, i) => (
-              <div key={i} className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 p-4">
+              { icon: CalendarCheck, label: 'No auto-charge', desc: 'A prepaid pass, nothing recurring' },
+              { icon: Headphones, label: 'Priority support', desc: "Members' bookings handled first" },
+            ].map((t) => (
+              <div key={t.label} className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 p-4">
                 <span className="w-10 h-10 rounded-full bg-[#055B75]/10 text-[#055B75] flex items-center justify-center shrink-0">
                   <t.icon size={18} />
                 </span>
