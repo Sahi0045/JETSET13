@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaShieldAlt, FaGlobeAmericas, FaTags, FaArrowLeft } from 'react-icons/fa';
 import './loginV2.css';
 
-const LOGO_SRC = '/images/logos/jetsetters-logo-white.svg';
+const LOGO_SRC = '/images/logos/jetsetters-logo-emblem-white.svg';
 
 /**
  * The brand-teal frame that sign-in, sign-up and the password pages share: the
