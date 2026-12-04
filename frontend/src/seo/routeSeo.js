@@ -6,8 +6,8 @@ const OFFERINGS = VISA_SERVICES_VISIBLE
   ? 'flights, hotels, cruises, vacation packages, and visa services'
   : 'flights, hotels, cruises, and vacation packages';
 export const SITE_URL = 'https://www.jetsetterss.com';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logos/jetsetters-og.png`;
-export const SITE_LOGO = `${SITE_URL}/images/logos/jetsetters-logo-1200.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logos/jetsetters-og-emblem.png`;
+export const SITE_LOGO = `${SITE_URL}/images/logos/jetsetters-logo-emblem-1200.png`;
 
 export const MAX_TITLE_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 155;
