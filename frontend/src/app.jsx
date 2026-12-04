@@ -1,6 +1,7 @@
 // CSS imports moved to main.jsx entry point
 
 import { crmPage } from './lib/crm';
+import { loadGoogleAds } from './lib/googleAds';
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { COMING_SOON_SECTIONS, VISA_SERVICES_VISIBLE } from '../../shared/siteSections';
@@ -668,6 +669,9 @@ const ScrollToTop = () => {
 };
 
 const App = () => {
+  React.useEffect(() => {
+    loadGoogleAds();
+  }, []);
   return (
     <React.Suspense fallback={<LoadingComponent />}>
       <LocationProvider>
