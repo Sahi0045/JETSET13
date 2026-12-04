@@ -3,12 +3,19 @@ import { Link } from 'react-router-dom';
 import { Hotel, Mail, Palmtree, Phone, Plane, Ship } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import { adsConversion } from '../../lib/googleAds';
 
 const PHONE = { href: 'tel:+18775387380', text: '(877) 538-7380' };
 const EMAIL = 'support@jetsetterss.com';
 
 export const COMING_SOON_COPY = {
-  cruise: { icon: Ship, title: 'Cruises', noun: 'cruise' },
+  cruise: {
+    icon: Ship,
+    title: 'Cruises',
+    noun: 'cruise',
+    badge: 'Book by phone',
+    lead: 'Call our cruise team to plan and book your cruise, with $50 off when you book with us. Online cruise booking is coming soon.',
+  },
   hotels: { icon: Hotel, title: 'Hotels', noun: 'hotel' },
   packages: { icon: Palmtree, title: 'Holiday packages', noun: 'holiday package' },
 };
@@ -95,17 +102,21 @@ const ComingSoon = ({ section }) => {
           </div>
 
           <p className="cs-rise cs-chip mb-4 rounded-full bg-[#0890BC] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-[0_0_24px_rgba(8,144,188,.6)]" style={rise(0.1)}>
-            Coming soon
-            <span className="inline-flex items-center gap-1" aria-hidden="true">
-              <span className="cs-dot" /><span className="cs-dot" /><span className="cs-dot" />
-            </span>
+            <span data-section-badge="">{copy.badge ?? 'Coming soon'}</span>
+            {copy.badge ? (
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="cs-dot" /><span className="cs-dot" /><span className="cs-dot" />
+              </span>
+            )}
           </p>
           <h1 className="cs-rise cs-title text-4xl md:text-6xl font-extrabold tracking-tight" style={rise(0.25)}>{copy.title}</h1>
           <p className="cs-rise mt-5 text-base md:text-lg text-[#F1FBFD]/90 leading-relaxed" style={rise(0.4)}>
-            Online {copy.noun} booking is coming soon. Until then, our team can plan and book one for you.
+            {copy.lead ?? `Online ${copy.noun} booking is coming soon. Until then, our team can plan and book one for you.`}
           </p>
           <div className="cs-rise mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3" style={rise(0.55)}>
-            <a href={PHONE.href} className="cs-btn inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#034457] shadow-sm hover:bg-[#F1FBFD]">
+            <a href={PHONE.href} onClick={() => adsConversion('lead')} className="cs-btn inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#034457] shadow-sm hover:bg-[#F1FBFD]">
               <Phone className="h-4 w-4" aria-hidden="true" />
               Call {PHONE.text}
             </a>
