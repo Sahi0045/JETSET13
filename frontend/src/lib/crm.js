@@ -6,6 +6,8 @@
  * the background, and a failed send is dropped. Never pass card, passport or
  * date-of-birth details; the CRM also strips them.
  */
+import { adsConversion } from './googleAds';
+
 const ENDPOINT = String(import.meta.env?.VITE_CRM_ENDPOINT || '').replace(/\/$/, '');
 const KEY = String(import.meta.env?.VITE_CRM_WEB_KEY || '');
 const STORAGE_KEY = 'jetcrm.anon';
@@ -138,6 +140,7 @@ export function crmSubscribed(email, source) {
 export function crmLead(event, person = {}, properties = {}) {
   crmIdentify(null, { email: person.email, name: person.name, phone: person.phone });
   crmTrack(event, Object.fromEntries(Object.entries(properties).filter(([, value]) => value !== null && value !== undefined && value !== '')));
+  adsConversion('lead');
 }
 
 export function crmSignedOut() {

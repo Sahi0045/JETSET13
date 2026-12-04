@@ -163,6 +163,9 @@ export default defineConfig(({ mode }) => {
                             // signed-in customer) and from the flight pages. Unpinned it
                             // went to booking-flights and made the same cycle.
                             id.includes('/frontend/src/lib/crm') ||
+                            // The Google Ads tag: loaded by the app shell, and reported to
+                            // from the CRM reporter and the flight order page. Same cycle.
+                            id.includes('/frontend/src/lib/googleAds') ||
                             // Vite's dynamic-import helper. The shell's route prefetch uses
                             // import(), and unpinned the helper was folded into
                             // booking-cruise, so common-shell imported booking-cruise while

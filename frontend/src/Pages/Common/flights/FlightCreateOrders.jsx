@@ -15,6 +15,7 @@ import { clockTime, itinerariesFromOffer, returnDateOf } from '../../../../../sh
 import { airportClockLabel } from './searchResults';
 import { clearStoredBookings } from '../../../utils/bookingStorage';
 import { clearTravellerDraft } from '../../../utils/flightTravellerDraft';
+import { adsConversion } from '../../../lib/googleAds';
 
 /**
  * Failures where the reference the user is holding can never be completed: the
@@ -493,6 +494,11 @@ function FlightCreateOrders() {
         // booking itself is on the server and in router state below.
         clearStoredBookings();
         clearTravellerDraft();
+
+        // A paid booking, for Google Ads. One whose money went back is not a sale.
+        if (!['returned', 'partly_returned'].includes(body.paymentState)) {
+          adsConversion('purchase', { value: Number(amountPaid) || undefined, transactionId: reference });
+        }
 
         // Hand the booking over in router state. The confirmation page used
         // to re-read localStorage, which is shared across tabs and could
