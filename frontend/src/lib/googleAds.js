@@ -13,7 +13,7 @@ export const GOOGLE_ADS_ID = 'AW-17535417438';
 // An action with no label is not reported.
 const CONVERSION_LABELS = {
   lead: 'EX31CNa-0ZwbEN74xKlB',
-  purchase: '',
+  purchase: 'QsFICMCLicUdEN74xKlB',
 };
 
 // Google requires consent before ad cookies for visitors in the EEA, the UK

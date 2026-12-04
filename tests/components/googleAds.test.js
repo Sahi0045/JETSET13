@@ -67,13 +67,13 @@ describe('conversions', () => {
     expect(calls()).toContainEqual(['event', 'conversion', { send_to: 'AW-17535417438/EX31CNa-0ZwbEN74xKlB', value: 1, currency: 'USD' }]);
   });
 
-  it('reports a booking with what was paid and its reference, so Google counts it once', async () => {
+  it('reports a booking as the account\'s "Flight booking (paid)" conversion, with what was paid and its reference', async () => {
     const { loadGoogleAds, adsConversion } = await load();
-    loadGoogleAds({ hostname: 'www.jetsetterss.com', labels: { purchase: 'PURCHASE-LABEL' } });
+    loadGoogleAds({ hostname: 'www.jetsetterss.com' });
 
     adsConversion('purchase', { value: 356.46, transactionId: 'FLT1234' });
 
-    expect(calls()).toContainEqual(['event', 'conversion', { send_to: 'AW-17535417438/PURCHASE-LABEL', value: 356.46, currency: 'USD', transaction_id: 'FLT1234' }]);
+    expect(calls()).toContainEqual(['event', 'conversion', { send_to: 'AW-17535417438/QsFICMCLicUdEN74xKlB', value: 356.46, currency: 'USD', transaction_id: 'FLT1234' }]);
   });
 
   it('sends nothing for a conversion the account has no action for', async () => {
