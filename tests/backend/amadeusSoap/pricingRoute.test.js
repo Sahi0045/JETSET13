@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import express from 'express';
 import request from 'supertest';
 import axios from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { errorHandler } from '../../../backend/middleware/errorHandler.js';
 
 /**
@@ -305,6 +305,9 @@ describe('POST /api/flights/fare-rules', () => {
 
 describe('calendar endpoints', () => {
   it('prices each requested date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
+    onTestFinished(() => vi.useRealTimers());
     axios.post.mockResolvedValue(reply(fixture('mptbs-oneway-jfk-lhr')));
     const app = await makeApp();
 
