@@ -228,6 +228,30 @@ export const mapUpsellReply = (reply, offer) => {
 
 const STATUS_BY_INDICATOR = Object.freeze({ INC: 'included', CHA: 'charged', NOF: 'notOffered' });
 
+const totalOf = (priced) => Number.parseFloat(priced?.price?.grandTotal ?? priced?.price?.total);
+const classesOf = (priced) => (priced?._ama?.segments ?? []).map((segment) => segment.rbd);
+
+/**
+ * The upsell checks each flight on its own and can move a trip into classes the
+ * airline will not sell as one journey; a sell then answers UNS/RQ. The search
+ * prices the whole journey, so a family under the searched fare holds such a
+ * class, and so does every family sold in that class on that flight (PDT, 6 Dec
+ * 2026: LO ECONOBAG H refused, ECOSTAND H only $1 dearer). Within a dollar per
+ * traveller a family is the searched fare, rounded.
+ */
+export const atOrAboveSearchedFare = (options, offer) => {
+  const searched = totalOf(offer);
+  if (!Number.isFinite(searched)) return options;
+  const rounding = Math.max(1, offer?.travelerPricings?.length ?? 1);
+  const searchedClasses = classesOf(offer);
+  const under = new Set(options.filter((option) => totalOf(option) < searched - rounding));
+  const refusedClasses = new Set([...under].flatMap((option) => classesOf(option)
+    .map((rbd, index) => (rbd && rbd !== searchedClasses[index] ? `${index}:${rbd}` : null))
+    .filter(Boolean)));
+  return options.filter((option) => !under.has(option)
+    && !classesOf(option).some((rbd, index) => refusedClasses.has(`${index}:${rbd}`)));
+};
+
 /**
  * What each family includes, keyed `FAMILY|CARRIER`.
  *

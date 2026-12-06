@@ -337,3 +337,95 @@ describe('POST /api/flights/upsell', () => {
     expect(flex.originalOffer._ama).toMatchObject({ fareFamily: 'ECOFLEX', segments: [expect.objectContaining({ rbd: 'B' })] });
   });
 });
+
+// Live 6 Dec 2026: the upsell moved LOT LHR-DEL and Etihad MAN-LHE into lower
+// booking classes and priced them 21-23% under the search. The same day on PDT
+// a sell-only check refused every such family (UNS/RQ) and sold the searched
+// fare (LO, EY, AM). The search prices the whole journey, so its fare is the
+// cheapest these flights sell; a family under it is a fare the airline refuses.
+describe('a family priced under the fare the search found', () => {
+  const clickedAt = (total, rbd = 'M') => {
+    const offer = lufthansa();
+    offer.price = { ...offer.price, total, grandTotal: total };
+    offer.travelerPricings[0].price = { ...offer.travelerPricings[0].price, total };
+    offer.travelerPricings[0].fareDetailsBySegment[0].class = rbd;
+    offer._ama.segments = [{ ...segments[0], rbd }];
+    return offer;
+  };
+  const cheaperTwo = ['ECOLIGHT', 'ECOCMFT'];
+  const economyInB = FAMILIES.filter((f) => f.startsWith('ECO'));
+  const premiumInG = FAMILIES.filter((f) => f.startsWith('PRE'));
+
+  it('is left out of the options', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+
+    const result = await (await provider()).getBrandedFareUpsell(clickedAt('2500.00'));
+
+    expect(result.success).toBe(true);
+    expect(result.data.map((o) => o._ama.fareFamily)).not.toEqual(expect.arrayContaining([cheaperTwo[0]]));
+    expect(result.data.map((o) => o._ama.fareFamily)).not.toEqual(expect.arrayContaining([cheaperTwo[1]]));
+  });
+
+  // The clicked fare is class M at 2500; ECOLIGHT and ECOCMFT are class B under
+  // it, so B is a class the airline refuses on this flight - ECOFLEX in B too,
+  // though it costs more. Premium economy in G is a class of its own.
+  it('takes every family in its booking class with it, dearer ones too', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+
+    const result = await (await provider()).getBrandedFareUpsell(clickedAt('2500.00'));
+
+    expect(result.data.map((o) => o._ama.fareFamily)).toEqual(premiumInG);
+  });
+
+  it('is not described either', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+
+    await (await provider()).getBrandedFareUpsell(clickedAt('2500.00'));
+
+    const description = sent().find((call) => call.action.includes('TFQFRQ'));
+    expect(description.body.match(/<standaloneDescriptionRequest>/g)).toHaveLength(premiumInG.length);
+    for (const family of economyInB) expect(description.body).not.toContain(`<rateCategory>${family}</rateCategory>`);
+  });
+
+  it('leaves dearer families in the searched class alone', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+
+    const result = await (await provider()).getBrandedFareUpsell(clickedAt('2500.00', 'B'));
+
+    expect(result.data.map((o) => o._ama.fareFamily)).toEqual(FAMILIES.filter((f) => !cheaperTwo.includes(f)));
+  });
+
+  it('is kept when it is the same fare, under by cents of rounding', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+
+    const result = await (await provider()).getBrandedFareUpsell(clickedAt('2363.50', 'B'));
+
+    expect(result.data.map((o) => o._ama.fareFamily)).toEqual(FAMILIES);
+  });
+
+  it('is kept when the clicked fare carries no price to compare with', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+    const offer = lufthansa();
+    delete offer.price;
+
+    const result = await (await provider()).getBrandedFareUpsell(offer);
+
+    expect(result.data.map((o) => o._ama.fareFamily)).toEqual(FAMILIES);
+  });
+
+  it('is not a fare card on POST /api/flights/upsell', async () => {
+    replies(inSession(fixture('upsell-lh-1adt'), 1), inSession(fixture('fare-family-description-lh'), 2));
+    const routes = (await import('../../../backend/routes/flight.routes.js')).default;
+    const app = express();
+    app.use(express.json());
+    app.use('/api/flights', routes);
+    app.use(errorHandler);
+
+    const res = await request(app).post('/api/flights/upsell').send({ flightOffer: clickedAt('2500.00') });
+
+    expect(res.status).toBe(200);
+    expect(res.body.meta).toMatchObject({ available: true, count: premiumInG.length });
+    expect(res.body.data.map((card) => card.brandedFare)).not.toEqual(expect.arrayContaining(cheaperTwo));
+    expect(Math.min(...res.body.data.map((card) => Number(card.price.total)))).toBeGreaterThanOrEqual(2500);
+  });
+});

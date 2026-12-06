@@ -7,7 +7,7 @@ import { mapMasterPricerReply } from './mappers/offer.js';
 import { buildMasterPricerBody, SEARCH_RECOMMENDATIONS } from './operations/masterPricer.js';
 import { buildInformativePricingBody } from './operations/informativePricing.js';
 import { buildFareFamilyDescriptionBody, buildUpsellBody } from './operations/fareFamilies.js';
-import { describeOption, mapFareFamilyDescriptions, mapUpsellReply } from './mappers/fareFamilies.js';
+import { atOrAboveSearchedFare, describeOption, mapFareFamilyDescriptions, mapUpsellReply } from './mappers/fareFamilies.js';
 import { DEFAULT_RULE_SECTIONS, buildCheckRulesBody, readCheckRulesReply, ruleBlocks } from './operations/fareRules.js';
 import { buildMiniRulesBody } from './operations/miniRules.js';
 import { buildRetrieveBody } from './operations/pnr.js';
@@ -933,7 +933,15 @@ const getBrandedFareUpsell = async (flightOffer) => {
         throw status.error;
       }
 
-      const options = mapUpsellReply(reply, offer);
+      const mapped = mapUpsellReply(reply, offer);
+      const options = atOrAboveSearchedFare(mapped, offer);
+      if (options.length < mapped.length) {
+        log.info({
+          carrier: ama.segments[0]?.marketingCarrier,
+          searched: offer.price?.grandTotal ?? offer.price?.total,
+          leftOut: mapped.filter((option) => !options.includes(option)).map((option) => `${option._ama?.fareFamily} ${option.price?.total}`),
+        }, 'fare families under the searched fare left out');
+      }
       if (options.length === 0) return { success: true, data: [], dictionaries: {} };
 
       const requests = [...new Map(options
