@@ -9,6 +9,7 @@ import { allAirports } from "./airports.js"
 
 import { useLocationContext } from "../../../Context/LocationContext"
 import { fallbackImageFor, getDestImage } from "../../../utils/destinationImage"
+import { popularDestinationsFor } from "./popularDestinations"
 // Build a lookup map: IATA code → city details
 const airportByCode = allAirports.reduce((acc, a) => {
   if (a.code) acc[a.code] = a;
@@ -66,19 +67,10 @@ export default function CheapestFlights({ onBookFlight }) {
 
     const origin = cityCode;
     const originCityName = city || '';
-    const country = countryCode || 'IN';
     setOriginCode(origin);
     setOriginCity(originCityName);
 
-    // Country-specific popular routes (used immediately — no network wait)
-    const countryFallbacks = {
-      'IN': ['BOM', 'BLR', 'GOI', 'JAI', 'CCU', 'HYD', 'MAA', 'DXB', 'BKK', 'SIN'],
-      'US': ['LAX', 'JFK', 'ORD', 'SFO', 'MIA', 'LHR', 'CDG', 'NRT', 'CUN', 'HNL'],
-      'GB': ['CDG', 'BCN', 'AMS', 'DXB', 'JFK', 'FCO', 'IST', 'ATH', 'LIS', 'BKK'],
-      'AE': ['BOM', 'DEL', 'LHR', 'BKK', 'IST', 'CDG', 'SIN', 'JFK', 'CAI', 'KUL'],
-    };
-    const pool = (countryFallbacks[country] || countryFallbacks['IN'])
-      .filter((c) => c !== origin);
+    const pool = popularDestinationsFor(countryCode, origin);
 
     const buildCard = (code, priced) => {
       const airport = airportByCode[code];

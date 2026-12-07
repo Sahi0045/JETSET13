@@ -17,7 +17,7 @@ import {
 } from "./data.js";
 import AirportService from "../../../Services/AirportService";
 import useCityNames, { airportCodesOf } from "../../../hooks/useCityNames";
-import { getTodayDate } from "../../../utils/dateUtils";
+import { getSafeDate, getTodayDate } from "../../../utils/dateUtils";
 
 // Import centralized API configuration
 import apiConfig from '@/config/api';
@@ -113,7 +113,7 @@ function FlightSearchPage() {
   });
   const [flights, setFlights] = useState(apiResponse?.data || []);
   const [loading, setLoading] = useState(true);
-  const [sortOrder, setSortOrder] = useState("price");
+  const [sortOrder, setSortOrder] = useState("recommended");
   const [dateRange, setDateRange] = useState([]);
   // Until results arrive; the price range is then set from them (below).
   const [filters, setFilters] = useState(() => filtersWithin({ min: 0, max: 50000 }));
@@ -587,22 +587,29 @@ function FlightSearchPage() {
   const datePricesRequest = useRef(0);
   const loadDatePrices = useCallback(async (sp, isoDates) => {
     if (!sp || !Array.isArray(isoDates) || isoDates.length === 0) return;
-    // A round trip's strip shows no prices. /date-prices prices one-way fares
-    // from the origin, so every figure on a round trip's strip was the price of
-    // a different journey. Counted as a request, so a one-way answer still on
-    // its way cannot land on the round trip's strip.
-    if (sp.returnDate || isMultiCity(sp)) {
+    // A multi-city strip shows no prices: one date cannot price several legs.
+    // Counted as a request, so an answer still on its way cannot land on it.
+    if (isMultiCity(sp)) {
       datePricesRequest.current += 1;
       return;
     }
     const { from, to, adults, children, infants, travelClass } = buildSearchPayload(sp);
     if (!from || !to) return;
+    // A tap on a date moves the return with the departure (withDepartureDate),
+    // so a round trip's strip must price round trips of the same length. A
+    // one-way fare there would be the price of a different journey.
+    const stayDays = sp.returnDate && sp.departDate
+      ? Math.round((getSafeDate(sp.returnDate) - getSafeDate(sp.departDate)) / 86400000)
+      : null;
     const requestId = ++datePricesRequest.current;
     try {
       const res = await fetch(apiConfig.endpoints.flights.datePrices, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to, dates: isoDates, adults, children, infants, travelClass }),
+        body: JSON.stringify({
+          from, to, dates: isoDates, adults, children, infants, travelClass,
+          ...(Number.isInteger(stayDays) && stayDays >= 0 ? { stayDays } : {}),
+        }),
       });
       const data = await res.json();
       if (requestId !== datePricesRequest.current) return;

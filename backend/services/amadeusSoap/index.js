@@ -575,6 +575,12 @@ const sampleDates = (dates, cap = MAX_CALENDAR_DATES) => {
   return [...picked];
 };
 
+const plusDays = (isoDate, days) => {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
 const priceDates = async (params, dates) => {
   const wanted = sampleDates(dates);
   const prices = {};
@@ -585,7 +591,12 @@ const priceDates = async (params, dates) => {
   };
 
   const results = await Promise.allSettled(wanted.map(async (date) => {
-    const result = await searchFlights({ ...params, departDate: date, returnDate: undefined, max: 5 });
+    const result = await searchFlights({
+      ...params,
+      departDate: date,
+      returnDate: Number.isInteger(params.stayDays) ? plusDays(date, params.stayDays) : undefined,
+      max: 5,
+    });
     return {
       date,
       price: cheapestOf(result.data.map((offer) => Number(offer.price?.total) || NaN)),

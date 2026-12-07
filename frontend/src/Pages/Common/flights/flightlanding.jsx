@@ -178,7 +178,7 @@ function FlightLanding() {
                 className="reveal-up mx-auto mt-8 max-w-xl text-neutral-600 text-base sm:text-lg leading-relaxed"
                 style={{ animationDelay: '0.15s' }}
               >
-                Handpicked fares, real human concierges, and a best-price promise —
+                Handpicked fares, real human concierges, and your seat confirmed before your card is charged —
                 book with confidence and travel with peace of mind.
               </p>
             </div>

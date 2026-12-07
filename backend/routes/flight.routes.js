@@ -2797,6 +2797,10 @@ router.post('/date-prices', async (req, res) => {
     if (!from || !to || !Array.isArray(dates) || dates.length === 0) {
       return res.status(400).json({ success: false, error: 'from, to and dates[] are required' });
     }
+    // A round trip's strip prices each date as a round trip of this many days.
+    const stayDays = Number.isInteger(req.body.stayDays) && req.body.stayDays >= 0 && req.body.stayDays <= 365
+      ? req.body.stayDays
+      : null;
 
     // Resolved once, and the same codes key the cache AND go to the search. The
     // key used the curated table ("New York" -> JFK) while the search was sent
@@ -2814,6 +2818,7 @@ router.post('/date-prices', async (req, res) => {
       dates.slice().sort().join(','),
       // Payloads cached before pricesEach existed would leave the strip blank.
       'each',
+      stayDays === null ? 'one-way' : `stay-${stayDays}`,
       // The strip quotes the cheapest fare of the day, so it has to be built
       // under the same rules as the search it links to. Without this the strip
       // kept advertising a blocked carrier's fare for the life of the cache.
@@ -2821,7 +2826,7 @@ router.post('/date-prices', async (req, res) => {
     ]);
 
     const payload = await withCache(cacheKey, TTL.FLIGHT_CALENDAR, () => FlightProvider.getCalendarPrices({
-      from: origin, to: destination, adults, children, infants, travelClass, dates,
+      from: origin, to: destination, adults, children, infants, travelClass, dates, stayDays,
     }));
 
     // null means nothing could be priced, so nothing was cached. The strip

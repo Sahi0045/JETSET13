@@ -322,6 +322,41 @@ describe('calendar endpoints', () => {
     expect(res.body.currency).toBe('USD');
   });
 
+  // A round trip's strip showed "—" under every date: /date-prices priced only
+  // one-way fares. The strip moves the return with the departure, so each date
+  // is priced as a round trip of the same length.
+  it('prices each date as a round trip of the same length when stayDays is given', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
+    onTestFinished(() => vi.useRealTimers());
+    axios.post.mockResolvedValue(reply(fixture('mptbs-oneway-jfk-lhr')));
+    const app = await makeApp();
+
+    const res = await request(app).post('/api/flights/date-prices')
+      .send({ from: 'JFK', to: 'LHR', dates: ['2026-11-15'], adults: 1, stayDays: 7 });
+
+    expect(res.status).toBe(200);
+    const bodies = axios.post.mock.calls.map(([, body]) => String(body)).filter((b) => b.includes('Fare_MasterPricerTravelBoardSearch'));
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies[0]).toContain('<date>151126</date>');
+    expect(bodies[0]).toContain('<date>221126</date>');
+  });
+
+  it('prices one-way fares when no stayDays is given', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
+    onTestFinished(() => vi.useRealTimers());
+    axios.post.mockResolvedValue(reply(fixture('mptbs-oneway-jfk-lhr')));
+    const app = await makeApp();
+
+    await request(app).post('/api/flights/date-prices')
+      .send({ from: 'JFK', to: 'LHR', dates: ['2026-11-15'], adults: 1 });
+
+    const bodies = axios.post.mock.calls.map(([, body]) => String(body)).filter((b) => b.includes('Fare_MasterPricerTravelBoardSearch'));
+    expect(bodies[0]).toContain('<date>151126</date>');
+    expect(bodies[0]).not.toContain('<segRef>2</segRef>');
+  });
+
   it('caps the fan-out so a calendar cannot become dozens of GDS calls', async () => {
     axios.post.mockResolvedValue(reply(fixture('mptbs-oneway-jfk-lhr')));
     const app = await makeApp();
