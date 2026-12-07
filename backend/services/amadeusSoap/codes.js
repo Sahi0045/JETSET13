@@ -102,7 +102,9 @@ export const DESIGNATOR_BY_CABIN = Object.freeze({
 export const ERROR_CATALOGUE = Object.freeze([
   // 931 is Amadeus's own code for "no itinerary found"; matching the code as
   // well as the text keeps this working if the wording is ever localised.
-  { match: /\b931\b|no.*(itinerary|fare|recommendation).*found|not.*available.*date/i, empty: true },
+  // 977 "No available flight found for the requested segment" is the same
+  // answer for a search no flight serves (BA-only on our office, Dec 2026).
+  { match: /\b(931|977)\b|no.*(itinerary|fare|recommendation).*found|no available flight found|not.*available.*date/i, empty: true },
   // The passenger mix itself was refused (955 a type, 926 a count). It is the
   // request, not the service, so it must not read as "temporarily unavailable"
   // and invite a retry: every search with an infant failed this way.
