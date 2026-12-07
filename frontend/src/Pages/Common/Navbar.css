@@ -586,6 +586,18 @@
         background: rgba(255, 255, 255, 0.2);
       }
 
+      .mobile-profile-icon.mobile-login-chip {
+        width: auto;
+        height: 34px;
+        padding: 0 12px;
+        gap: 6px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
       .mobile-menu-button {
         display: block;
         z-index: 1002;
