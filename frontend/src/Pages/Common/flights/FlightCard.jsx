@@ -333,6 +333,14 @@ function FlightCard({ flight, onBook, onViewPrices, priceStats, cityMap = {} }) 
                 </span>
               )}
             </div>
+            <div data-testid="card-price-top" className="ml-auto pl-2 text-right lg:hidden">
+              <div className="font-grotesk text-xl font-bold text-ink leading-none tracking-tight">
+                <Price amount={{ amount: fare.amount, currency }} />
+              </div>
+              <div className="text-[11px] font-semibold text-gray-500 mt-1 whitespace-nowrap">
+                {fare.unit ? `per ${fare.unit}` : (fare.travellers > 1 ? `total for ${travellersLabel(fare.travellers)}` : 'total fare')}
+              </div>
+            </div>
           </div>
 
           {/* Timeline(s): one leg for one-way, two for round trip, one per flight multi-city */}

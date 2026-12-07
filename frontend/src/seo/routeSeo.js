@@ -81,7 +81,7 @@ export const ROUTE_SEO = {
     // of the page. This is the same copy, in the initial HTML payload.
     content: {
       heading: 'Find Your Perfect Flight Today',
-      intro: 'Handpicked fares, real human concierges, and a best-price promise — book with confidence and travel with peace of mind.',
+      intro: 'Handpicked fares, real human concierges, and your seat confirmed before your card is charged — book with confidence and travel with peace of mind.',
       sections: [
         {
           heading: 'Explore popular destinations',

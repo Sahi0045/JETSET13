@@ -6,6 +6,7 @@ import { fareCheckFor } from '../../../utils/fareCheckHandoff';
 import { queryClient } from '../../../lib/queryClient';
 import { prefetchFlightReview } from '../../../hooks/queries/flightReviewQueries';
 import { fareOf, fareTotalParts, legsOf, tripAirlineNames, tripAirlines } from './flightSort';
+import { formatIsoDuration } from '../../../utils/dateUtils';
 import { STATES, alignedFareInclusions } from '../../../../../shared/fareInclusions';
 import FareInclusionList, { FareInclusionLegend } from './FareInclusionList';
 import BagSizeLimits, { carrierOf } from './BagSizeLimits';
@@ -224,7 +225,7 @@ function FlightFareOptions({ flight, onClose, onSelect }) {
                   </div>
                   <div className="text-gray-500">
                     {[
-                      leg.duration,
+                      formatIsoDuration(leg.duration),
                       leg.stops === 0 ? 'Non stop' : `${leg.stops} stop${leg.stops > 1 ? 's' : ''}`,
                       legFlights(leg),
                       knownAircraft(leg),

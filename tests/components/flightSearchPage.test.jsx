@@ -109,6 +109,23 @@ beforeEach(() => {
   });
 });
 
+// The list opened on "Cheapest": on LHR-DEL the first result was a 29-hour
+// trip with a 19-hour stop in Warsaw. It opens on the recommended order, which
+// weighs price, time in the air and stops.
+describe('the order the results open in', () => {
+  it('is the recommended order, not the cheapest first', async () => {
+    const slow = { ...card('slow', { stops: 2, price: 100 }), duration: '29h 20m', durationMinutes: 1760 };
+    const quick = { ...card('quick', { stops: 0, price: 104 }), duration: '9h 55m', durationMinutes: 595 };
+    const pricey = { ...card('pricey', { stops: 0, price: 300 }), duration: '10h 0m', durationMinutes: 600 };
+    searchAnswer = () => answer(200, { success: true, data: [slow, quick, pricey] });
+    renderPage();
+
+    await screen.findByText('quick');
+    expect(screen.getAllByTestId('flight-card').map((n) => n.textContent)).toEqual(['quick', 'slow', 'pricey']);
+    expect(screen.getByText(/recommended for you/)).toBeTruthy();
+  });
+});
+
 describe('a search that fails is shown as a failure', () => {
   // The page stored the error and never rendered it, so every failure read
   // "No flights found" beside a "Reset All Filters" button.
@@ -216,16 +233,26 @@ describe('picking dates', () => {
       .toEqual({ departDate: '2026-10-12', returnDate: '' });
   });
 
-  // /date-prices prices one-way fares, so on a round trip every figure on the
-  // strip priced a different journey from the one searched.
-  it('shows no one-way fares on a round trip strip', async () => {
+  // A round trip's strip read "—" under every date. A tap on a date moves the
+  // return with the departure, so each date is priced as a round trip of the
+  // same length - never as a one-way fare, which is a different journey.
+  it('prices a round trip strip as round trips of the same length', async () => {
     searchAnswer = () => answer(200, { success: true, data: [card('round-trip')] });
     renderPage(`from=DEL&to=BOM&date=${D1}&returnDate=${addDays(D1, 5)}`);
     await screen.findByText('round-trip');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    await waitFor(() => expect(datePriceBodies.length).toBeGreaterThan(0));
+    expect(datePriceBodies.at(-1)).toMatchObject({ from: 'DEL', to: 'BOM', stayDays: 5 });
+    expect(datePriceBodies.at(-1).dates).toContain(D1);
+  });
 
-    expect(datePriceBodies).toHaveLength(0);
+  it('asks one-way prices, with no stay, for a one-way strip', async () => {
+    searchAnswer = () => answer(200, { success: true, data: [card('one-way')] });
+    renderPage(`from=DEL&to=BOM&date=${D1}`);
+    await screen.findByText('one-way');
+
+    await waitFor(() => expect(datePriceBodies.length).toBeGreaterThan(0));
+    expect(datePriceBodies.at(-1)).not.toHaveProperty('stayDays');
   });
 
   it('moves the strip a week without searching, and marks no date in it as searched', async () => {

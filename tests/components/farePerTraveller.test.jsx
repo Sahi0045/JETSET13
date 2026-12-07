@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import FlightCard from '../../frontend/src/Pages/Common/flights/FlightCard.jsx';
 import FlightSortTabs from '../../frontend/src/Pages/Common/flights/FlightSortTabs.jsx';
@@ -29,6 +29,8 @@ const flight = (originalOffer, id = '1') => ({
 });
 
 const headline = (container) => container.querySelector('.text-\\[26px\\]').textContent;
+// The price block beside "Select flight". Phones also show the price in the card's top row.
+const priceBlock = (container) => container.querySelector('.text-\\[26px\\]').parentElement;
 
 beforeEach(() => {
   localStorage.setItem('userCurrency', 'USD');
@@ -66,7 +68,7 @@ describe('the result card', () => {
     const { container } = render(<FlightCard flight={flight(offer('400.00', pricing('ADULT', '200.00'), pricing('ADULT', '200.00')))} onViewPrices={() => {}} />);
 
     expect(headline(container)).toMatch(/^\$200(\.00)?$/);
-    expect(screen.getByText('per person')).toBeTruthy();
+    expect(within(priceBlock(container)).getByText('per person')).toBeTruthy();
     expect(container.textContent).toMatch(/\$400(\.00)? for 2 travellers/);
     expect(container.textContent).not.toContain('platform fee');
   });
@@ -75,7 +77,7 @@ describe('the result card', () => {
     const { container } = render(<FlightCard flight={flight(offer('500.00', pricing('ADULT', '200.00'), pricing('ADULT', '200.00'), pricing('CHILD', '100.00')))} onViewPrices={() => {}} />);
 
     expect(headline(container)).toMatch(/^\$200(\.00)?$/);
-    expect(screen.getByText('per adult')).toBeTruthy();
+    expect(within(priceBlock(container)).getByText('per adult')).toBeTruthy();
     expect(container.textContent).toMatch(/\$500(\.00)? for 3 travellers/);
   });
 
@@ -93,13 +95,13 @@ describe('the result card', () => {
     const { container } = render(<FlightCard flight={flight(offer('400.00', { travelerType: 'ADULT' }, { travelerType: 'ADULT' }))} onViewPrices={() => {}} />);
 
     expect(headline(container)).toMatch(/^\$400(\.00)?$/);
-    expect(screen.getByText('total for 2 travellers')).toBeTruthy();
+    expect(within(priceBlock(container)).getByText('total for 2 travellers')).toBeTruthy();
   });
 
   it('shows no total line for one traveller', () => {
     const { container } = render(<FlightCard flight={flight(offer('200.00', pricing('ADULT', '200.00')))} onViewPrices={() => {}} />);
 
-    expect(screen.getByText('per person')).toBeTruthy();
+    expect(within(priceBlock(container)).getByText('per person')).toBeTruthy();
     expect(container.textContent).not.toMatch(/for 1 traveller/);
   });
 });

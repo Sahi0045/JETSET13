@@ -11,6 +11,21 @@ import { describe, expect, it } from 'vitest';
 // From the working directory: under jsdom, import.meta.url is not a file URL.
 const read = (file) => readFileSync(path.resolve(process.cwd(), 'frontend/src/Pages/Common/flights', file), 'utf8');
 
+// "a best-price promise" was a promise we cannot keep on every route (LHR-DEL
+// on 6 Dec was above Google Flights). The line now says what is true.
+describe('the flights page headline copy', () => {
+  const root = (file) => readFileSync(path.resolve(process.cwd(), file), 'utf8');
+  const sources = ['frontend/src/Pages/Common/flights/flightlanding.jsx', 'frontend/src/seo/routeSeo.js', 'index.html'];
+
+  it.each(sources)('%s makes no best-price promise', (file) => {
+    expect(root(file)).not.toMatch(/best[- ]price promise/i);
+  });
+
+  it.each(sources)('%s says the seat is confirmed before the card is charged', (file) => {
+    expect(root(file)).toMatch(/your seat confirmed before your card is charged/);
+  });
+});
+
 describe('a search from the landing page', () => {
   const landing = read('flightlanding.jsx');
 
