@@ -95,14 +95,14 @@
 
     .navbar-tagline {
       font-family: 'Inter', 'Lato', system-ui, sans-serif;
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 8px;
+      font-weight: 600;
       line-height: 1;
       text-transform: uppercase;
-      letter-spacing: 0.3em;
+      letter-spacing: 0.22em;
       color: #055B75;
       margin-top: 4px;
-      margin-left: 68.5px;
+      margin-left: 49.6px;
       white-space: nowrap;
     }
 
@@ -625,8 +625,8 @@
       }
 
       .navbar-tagline {
-        font-size: 7.8px;
-        margin-left: 59.1px;
+        font-size: 7px;
+        margin-left: 42.9px;
       }
 
       /* Animated hamburger icon */
