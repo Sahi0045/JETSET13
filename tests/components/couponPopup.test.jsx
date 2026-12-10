@@ -64,6 +64,13 @@ describe('when the coupon pop-up shows', () => {
     expect(shouldOfferPopup({ state: 'dismissed', at: now - 15 * 86400000 }, now)).toBe(true);
   });
 
+  it('stops the page behind from scrolling while open, and gives scrolling back on close', async () => {
+    await open();
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.click(screen.getByRole('button', { name: /Close offer pop-up/ }));
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('"No thanks" closes it and is remembered', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: /No thanks/ }));
