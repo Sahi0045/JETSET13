@@ -16,7 +16,7 @@ export function useGuestFlightSearch({ enabled = true } = {}) {
     queryKey: ['featureFlags', 'guestFlightSearch'],
     queryFn: fetchGuestFlightSearch,
     staleTime: 1000 * 60,
-    retry: 1,
+    retry: 0,
     enabled,
   });
 }
