@@ -4,7 +4,7 @@ import {
   LuLayoutDashboard, LuMessageSquare, LuBriefcase, LuTag,
   LuCreditCard, LuRefreshCw, LuUsers, LuCloudUpload, LuFilePen,
   LuChartColumn, LuTimer, LuListChecks, LuFlag, LuSettings2, LuLogOut,
-  LuShield, LuPlane, LuHeadphones, LuWallet, LuShip
+  LuShield, LuPlane, LuHeadphones, LuWallet, LuShip, LuGift
 } from 'react-icons/lu';
 
 // Role visibility: ADMINS = admin + super admin; SUPER = super admin only;
@@ -35,6 +35,7 @@ const NAV_GROUPS = [
       { to: '/visa/admin', icon: LuPlane, label: 'Visa', roles: ADMINS },
       { to: '/admin/coupons', icon: LuTag, label: 'Coupons', roles: ADMINS },
       { to: '/admin/vouchers', icon: LuWallet, label: 'Vouchers', roles: ADMINS },
+      { to: '/admin/holiday-offers', icon: LuGift, label: 'Holiday Offers', roles: ADMINS },
     ],
   },
   {

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import FlightSearchForm from "./flight-search-form"
 import PopularDestinations from "./popular-destination"
 import { HomeFAQ, HowItWorks, MoreFromJetsetters, RewardsBand } from './HomeExtras'
+import HolidayOffers from './HolidayOffers'
 import CheapestFlights from "./cheapest-flight"
 import Navbar from "../Navbar"
 import Footer from "../Footer"
@@ -232,10 +233,12 @@ function FlightLanding() {
         </div>
       </section>
 
+      <HolidayOffers onSelectDestination={handleBookFlight} />
+
       <HowItWorks />
 
       {/* ──────────────── Incredible savings ──────────────── */}
-      <section className="bg-ivory pt-10 md:pt-14 pb-20">
+      <section className="bg-ivory pt-16 md:pt-20 pb-20">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center gap-12 md:gap-16">
             {/* Framed image */}

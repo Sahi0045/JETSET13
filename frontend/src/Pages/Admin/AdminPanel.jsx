@@ -26,6 +26,7 @@ import BulkUpload from './BulkUpload';
 import TemplateManager from './TemplateManager';
 import CruiseCatalog from './CruiseCatalog';
 import CruiseSailingEdit from './CruiseSailingEdit';
+import HolidayOffers from './HolidayOffers';
 
 const AdminPanel = () => {
   return (
@@ -41,6 +42,7 @@ const AdminPanel = () => {
         <Route path="bookings" element={<BookingsList />} />
         <Route path="cruises" element={<CruiseCatalog />} />
         <Route path="cruises/:id" element={<CruiseSailingEdit />} />
+        <Route path="holiday-offers" element={<HolidayOffers />} />
         <Route path="customers" element={<CustomersList />} />
         <Route path="payment-links" element={<PaymentLinksList />} />
         <Route path="payment-links/create" element={<PaymentLinkCreate />} />
