@@ -87,6 +87,28 @@ describe('the chat bot and flights', () => {
     expect(link.getAttribute('href')).toBe('/flights');
   });
 
+  it('offers the login card for the same search when the visitor must log in', async () => {
+    fetch.mockImplementation(() => reply({
+      sessionId: 'chat-session-1',
+      message: 'To see live fares, please log in or create a free Jetsetters account.',
+      loginLink: '/flights/search?from=DEL&to=BOM&date=2026-12-20&adults=2',
+    }));
+    renderChat();
+    type('Delhi to Mumbai one way, 2 adults');
+
+    const link = await screen.findByRole('link', { name: 'Log in to see fares' });
+    expect(link.getAttribute('href')).toBe('/flights/search?from=DEL&to=BOM&date=2026-12-20&adults=2');
+  });
+
+  it('ignores a login link that points anywhere but the results page', async () => {
+    fetch.mockImplementation(() => reply({ sessionId: 'chat-session-1', message: 'Log in.', loginLink: 'https://evil.example/' }));
+    renderChat();
+    type('Delhi to Mumbai');
+
+    await screen.findByText('Log in.');
+    expect(screen.queryByRole('link', { name: 'Log in to see fares' })).toBeNull();
+  });
+
   it("does not show another person's saved chat", () => {
     sessionStorage.setItem('jetsetters.chat.v1', JSON.stringify({ owner: 'user-1', messages: [{ type: 'user', content: 'my PNR ABC123' }] }));
     renderChat();

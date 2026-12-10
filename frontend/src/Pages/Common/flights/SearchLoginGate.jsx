@@ -13,7 +13,8 @@ const codeOf = (value) => {
   const text = String(value || '').trim();
   const match = text.match(/\(([A-Z]{3})\)\s*$/);
   if (match) return match[1];
-  return /^[A-Z]{3}$/.test(text) ? text : text.split(',')[0].trim().toUpperCase().slice(0, 3);
+  if (/^[A-Za-z]{3}$/.test(text)) return text.toUpperCase();
+  return text.split(',')[0].trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
 const cityOf = (value, cityNames) => {
