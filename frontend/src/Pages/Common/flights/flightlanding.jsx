@@ -160,9 +160,9 @@ function FlightLanding() {
             <div className="max-w-6xl mx-auto text-center">
               {/* Kicker */}
               <div className="reveal-up flex items-center justify-center gap-4 mb-5">
-                <span className="hairline w-10 md:w-14 rotate-180" aria-hidden="true"></span>
+                <span className="hairline hidden sm:block w-10 md:w-14 rotate-180" aria-hidden="true"></span>
                 <span className="kicker text-brand-teal">Luxury Travel, Effortlessly Planned</span>
-                <span className="hairline w-10 md:w-14" aria-hidden="true"></span>
+                <span className="hairline hidden sm:block w-10 md:w-14" aria-hidden="true"></span>
               </div>
 
               <h1
@@ -175,7 +175,7 @@ function FlightLanding() {
               </h1>
 
               <p
-                className="reveal-up mx-auto mt-8 max-w-xl text-neutral-600 text-base sm:text-lg leading-relaxed"
+                className="reveal-up mx-auto mt-8 max-w-xl text-neutral-600 text-base sm:text-lg leading-relaxed text-balance"
                 style={{ animationDelay: '0.15s' }}
               >
                 Handpicked fares, real human concierges, and your seat confirmed before your card is charged —
@@ -288,7 +288,7 @@ function FlightLanding() {
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#092128]/95 via-[#092128]/80 to-[#092128]/10" aria-hidden="true"></div>
+        <div className="absolute inset-0 -z-10 bg-[#092128]/75 md:bg-transparent md:bg-gradient-to-r md:from-[#092128]/95 md:via-[#092128]/80 md:to-[#092128]/10" aria-hidden="true"></div>
 
         <div className="container mx-auto px-4 py-16">
           <div className="max-w-2xl flex flex-col items-start gap-4">
@@ -326,7 +326,7 @@ function FlightLanding() {
             <h2 className="font-grotesk font-semibold text-ink text-4xl md:text-6xl tracking-tight leading-[1.05]">
               Explore popular destinations
             </h2>
-            <p className="mt-5 text-neutral-600 text-lg leading-relaxed">
+            <p className="mt-5 text-neutral-600 text-lg leading-relaxed text-balance">
               A carefully selected collection loved by travellers worldwide —
               perfect places for your next adventure.
             </p>
@@ -350,15 +350,15 @@ function FlightLanding() {
       <section className="bg-ivory pb-16">
         <div className="container mx-auto px-4">
           <div className="flex flex-wrap items-stretch justify-center gap-4 border-t border-sand pt-10">
-            <div className="flex min-w-[240px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
+            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
               <img src="/images/logos/amadeus-wordmark.svg" alt="Amadeus" className="h-5 w-auto" loading="lazy" />
               <span className="text-sm leading-snug text-neutral-600">Fares and seats<br />through Amadeus</span>
             </div>
-            <div className="flex min-w-[240px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
+            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
               <img src="/images/logos/arc-pay-gateway.png" alt="ARC Pay" className="h-7 w-auto" loading="lazy" />
               <span className="text-sm leading-snug text-neutral-600">Payments secured<br />by ARC Pay</span>
             </div>
-            <div className="flex min-w-[240px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
+            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal">
                 <Lock className="h-4 w-4" aria-hidden="true" />
               </span>

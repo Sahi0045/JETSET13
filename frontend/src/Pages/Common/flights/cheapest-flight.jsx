@@ -9,7 +9,7 @@ import { allAirports } from "./airports.js"
 
 import { useLocationContext } from "../../../Context/LocationContext"
 import { fallbackImageFor, getDestImage } from "../../../utils/destinationImage"
-import { popularDestinationsFor } from "./popularDestinations"
+import { destinationCityName, popularDestinationsFor } from "./popularDestinations"
 // Build a lookup map: IATA code → city details
 const airportByCode = allAirports.reduce((acc, a) => {
   if (a.code) acc[a.code] = a;
@@ -74,7 +74,8 @@ export default function CheapestFlights({ onBookFlight }) {
 
     const buildCard = (code, priced) => {
       const airport = airportByCode[code];
-      const cityName = airport?.name || code;
+      const airportName = airport?.name || code;
+      const cityName = destinationCityName(code) || airportName;
       return {
         id: code,
         destination: cityName,
@@ -83,7 +84,7 @@ export default function CheapestFlights({ onBookFlight }) {
         price: priced ? priced.price : null,
         currency: priced ? priced.currency : 'USD',
         date: priced ? priced.date : 'Flexible dates',
-        image: getDestImage(code, cityName),
+        image: getDestImage(code, airportName),
         isApiData: !!priced,
       };
     };
@@ -233,9 +234,9 @@ export default function CheapestFlights({ onBookFlight }) {
     <div>
       <div className="flex flex-col items-center text-center gap-3 mb-9">
         <div className="flex items-center justify-center gap-4">
-          <span className="hairline w-10 md:w-14 rotate-180" aria-hidden="true"></span>
+          <span className="hairline hidden sm:block w-10 md:w-14 rotate-180" aria-hidden="true"></span>
           <span className="kicker text-brand-teal">Lowest fares this week</span>
-          <span className="hairline w-10 md:w-14" aria-hidden="true"></span>
+          <span className="hairline hidden sm:block w-10 md:w-14" aria-hidden="true"></span>
         </div>
         <h3 className="font-grotesk text-ink text-3xl md:text-5xl font-semibold tracking-tight leading-[1.08]">
           Cheapest fares from
