@@ -2,6 +2,7 @@ import React, { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import FlightSearchForm from "./flight-search-form"
 import PopularDestinations from "./popular-destination"
+import { HomeFAQ, HowItWorks, MoreFromJetsetters, RewardsBand } from './HomeExtras'
 import CheapestFlights from "./cheapest-flight"
 import Navbar from "../Navbar"
 import Footer from "../Footer"
@@ -231,6 +232,8 @@ function FlightLanding() {
         </div>
       </section>
 
+      <HowItWorks />
+
       {/* ──────────────── Incredible savings ──────────────── */}
       <section className="bg-ivory pt-10 md:pt-14 pb-20">
         <div className="container mx-auto px-4">
@@ -346,23 +349,28 @@ function FlightLanding() {
         </div>
       </section>
 
+      <RewardsBand />
+      <MoreFromJetsetters />
+      <HomeFAQ />
+
       {/* ──────────────── Who stands behind the booking ──────────────── */}
       <section className="bg-ivory pb-16">
         <div className="container mx-auto px-4">
           <div className="flex flex-wrap items-stretch justify-center gap-4 border-t border-sand pt-10">
-            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
-              <img src="/images/logos/amadeus-wordmark.svg" alt="Amadeus" className="h-5 w-auto" loading="lazy" />
-              <span className="text-sm leading-snug text-neutral-600">Fares and seats<br />through Amadeus</span>
+            <div className="flex w-full max-w-sm sm:w-[250px] flex-col items-start gap-3 rounded-2xl border border-sand bg-white/70 px-6 py-5">
+              <span className="flex h-7 items-center"><img src="/images/logos/amadeus-wordmark.svg" alt="Amadeus" className="h-5 w-auto" loading="lazy" /></span>
+              <span className="text-sm leading-snug text-neutral-600">Fares and seats through Amadeus</span>
             </div>
-            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
-              <img src="/images/logos/arc-pay-gateway.png" alt="ARC Pay" className="h-7 w-auto" loading="lazy" />
-              <span className="text-sm leading-snug text-neutral-600">Payments secured<br />by ARC Pay</span>
+            <div className="flex w-full max-w-sm sm:w-[250px] flex-col items-start gap-3 rounded-2xl border border-sand bg-white/70 px-6 py-5">
+              <span className="flex h-7 items-center"><img src="/images/logos/arc-pay-gateway.png" alt="ARC Pay" className="h-7 w-auto" loading="lazy" /></span>
+              <span className="text-sm leading-snug text-neutral-600">Payments secured by ARC Pay</span>
             </div>
-            <div className="flex w-full max-w-sm sm:w-[290px] items-center gap-4 rounded-2xl border border-sand bg-white/70 px-6 py-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal">
-                <Lock className="h-4 w-4" aria-hidden="true" />
+            <div className="flex w-full max-w-sm sm:w-[250px] flex-col items-start gap-3 rounded-2xl border border-sand bg-white/70 px-6 py-5">
+              <span className="flex h-7 items-center gap-2 font-semibold text-ink">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><Lock className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                SSL
               </span>
-              <span className="text-sm leading-snug text-neutral-600">SSL encrypted<br />checkout</span>
+              <span className="text-sm leading-snug text-neutral-600">Encrypted, secure checkout</span>
             </div>
           </div>
         </div>
