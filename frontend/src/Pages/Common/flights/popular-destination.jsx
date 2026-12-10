@@ -343,7 +343,7 @@ export default function PopularDestinations({ onSelectDestination }) {
       <div className={`absolute inset-0 flex flex-col justify-end z-10 ${featured ? 'p-7 md:p-9' : 'p-5'}`}>
         <h3 className={`text-white font-serif font-semibold mb-1 leading-tight ${featured ? 'text-3xl md:text-5xl' : 'text-xl md:text-2xl'}`}>
           {destination.name}
-          <span className={`ml-2 align-middle text-brand-sky font-sans font-normal ${featured ? 'text-base' : 'text-xs'}`}>
+          <span className={`ml-2 align-middle text-white/75 font-sans font-medium ${featured ? 'text-base' : 'text-xs'}`}>
             ({destination.code})
           </span>
         </h3>

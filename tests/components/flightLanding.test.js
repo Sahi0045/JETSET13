@@ -44,8 +44,9 @@ describe('a search from the landing page', () => {
   });
 
   // Nothing handles a price-match request: no rules, no form, no refund path.
-  it('promises no price match, and says how the ticket arrives', () => {
+  it('promises no price match or lowest fare, and says how the ticket arrives', () => {
     expect(landing).not.toMatch(/price match/i);
+    expect(landing).not.toMatch(/our lowest fares|most affordable flights/i);
     expect(landing).toMatch(/'E-ticket emailed in minutes'/);
   });
 });
@@ -57,7 +58,8 @@ describe('the home page text Google reads', () => {
   const home = seo.slice(seo.indexOf("'/': {"), seo.indexOf("'/cruise': {"));
 
   it('makes the same promises as the page', () => {
-    expect(home).toMatch(/Our lowest fares to the world's most-loved places/);
+    expect(home).toMatch(/Live fares to the world's most-loved places/);
+    expect(home).not.toMatch(/our lowest fares|most affordable/i);
     expect(home).not.toMatch(/price match/i);
     expect(home).not.toMatch(/no hidden fees/i);
     expect(home).toMatch(/e-tickets emailed in minutes/);

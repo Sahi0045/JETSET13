@@ -151,6 +151,9 @@ export const endpoints = {
     location: createEndpoint('/geo/location')
   },
 
+  // Holiday offers on the home page (Admin > Holiday offers)
+  homePromotions: createEndpoint('/home-promotions'),
+
   // Admin-controlled switches
   featureFlags: {
     // Whether a flight can be booked without an account.

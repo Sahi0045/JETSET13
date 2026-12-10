@@ -88,8 +88,8 @@ export const ROUTE_SEO = {
           body: 'A carefully selected collection loved by travellers worldwide — perfect places for your next adventure.',
         },
         {
-          heading: "Our lowest fares to the world's most-loved places",
-          body: 'Take advantage of our special deals and promotions to get the best value for your travel budget — the most affordable flights, without compromising on quality: e-tickets emailed in minutes, the platform fee shown before you pay, and 24/7 customer support.',
+          heading: "Live fares to the world's most-loved places",
+          body: 'Fares come live from the airlines through Amadeus. Your seat is confirmed with the airline before your card is charged: e-tickets emailed in minutes, the platform fee shown before you pay, and 24/7 customer support.',
         },
       ],
     },

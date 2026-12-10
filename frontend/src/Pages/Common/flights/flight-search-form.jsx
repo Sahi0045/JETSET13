@@ -493,7 +493,7 @@ export default function FlightSearchForm({ initialData, onSearch, openTravellers
                 onFocus={fromPlace.onFocus} {...comboboxProps('from-places', fromPlace)}
                 placeholder="City or airport"
                 autoComplete="off" autoCorrect="off" spellCheck={false}
-                className="w-full border-0 p-0 bg-transparent outline-none focus:ring-0 font-grotesk text-[20px] leading-tight font-semibold text-ink placeholder:text-gray-300 placeholder:font-normal placeholder:text-[15px]"
+                className="w-full border-0 p-0 bg-transparent outline-none focus:ring-0 font-grotesk text-[20px] leading-tight font-semibold text-ink placeholder:text-gray-400 placeholder:font-normal placeholder:text-[15px]"
               />
               <span className="block text-xs text-gray-500 mt-1 truncate">{fromSubtitle || ' '}</span>
               <PlaceSuggestions id="from-places" place={fromPlace} title="Leaving from" value={formData.from} onType={(text) => handleInputChange({ target: { name: 'from', value: text } })} />
@@ -509,7 +509,7 @@ export default function FlightSearchForm({ initialData, onSearch, openTravellers
                 onFocus={toPlace.onFocus} {...comboboxProps('to-places', toPlace)}
                 placeholder="City or airport"
                 autoComplete="off" autoCorrect="off" spellCheck={false}
-                className="w-full border-0 p-0 bg-transparent outline-none focus:ring-0 font-grotesk text-[20px] leading-tight font-semibold text-ink placeholder:text-gray-300 placeholder:font-normal placeholder:text-[15px]"
+                className="w-full border-0 p-0 bg-transparent outline-none focus:ring-0 font-grotesk text-[20px] leading-tight font-semibold text-ink placeholder:text-gray-400 placeholder:font-normal placeholder:text-[15px]"
               />
               <span className="block text-xs text-gray-500 mt-1 truncate">{toSubtitle || ' '}</span>
               <PlaceSuggestions id="to-places" place={toPlace} title="Going to" value={formData.to} onType={(text) => handleInputChange({ target: { name: 'to', value: text } })} />
@@ -542,7 +542,7 @@ export default function FlightSearchForm({ initialData, onSearch, openTravellers
                   <p className="leading-none"><span className="font-grotesk text-[20px] font-semibold text-ink">{departParts.day}</span> <span className="text-[15px] text-gray-600">{departParts.month}'{departParts.yy}</span></p>
                   <span className="block text-xs text-gray-500 mt-1">{departParts.weekday}</span>
                 </>
-              ) : <p className="font-grotesk text-[20px] font-semibold text-gray-300 mt-0.5">Select date</p>}
+              ) : <p className="font-grotesk text-[20px] font-semibold text-gray-400 mt-0.5">Select date</p>}
               {showDepartCalendar && (
                 // Keys stop here too: Enter on a day would otherwise reach the
                 // field's own Enter handler and close the calendar unchosen.
@@ -581,7 +581,7 @@ export default function FlightSearchForm({ initialData, onSearch, openTravellers
                   <p className="leading-none"><span className="font-grotesk text-[20px] font-semibold text-ink">{returnParts.day}</span> <span className="text-[15px] text-gray-600">{returnParts.month}'{returnParts.yy}</span></p>
                   <span className="block text-xs text-gray-500 mt-1">{returnParts.weekday}</span>
                 </>
-              ) : <p className="font-grotesk text-[20px] font-semibold text-gray-300 mt-0.5">Add a date</p>}
+              ) : <p className="font-grotesk text-[20px] font-semibold text-gray-400 mt-0.5">Add a date</p>}
               {showReturnCalendar && (
                 <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                   <CustomFlightCalendar
