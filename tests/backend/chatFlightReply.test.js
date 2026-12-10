@@ -4,7 +4,8 @@ import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import offers from '../fixtures/flights/searchOffers.json';
 
-const { generateContent, chatModelMock } = vi.hoisted(() => ({
+const { generateContent, chatModelMock, guestSearch } = vi.hoisted(() => ({
+  guestSearch: { on: true },
   generateContent: vi.fn(),
   chatModelMock: {
     getSession: vi.fn(),
@@ -28,6 +29,10 @@ vi.mock('@google/genai', async (importOriginal) => ({
   },
 }));
 vi.mock('../../backend/models/chat.model.js', () => ({ default: chatModelMock }));
+vi.mock('../../backend/services/guestSearch.service.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isGuestFlightSearchEnabled: vi.fn(async () => guestSearch.on),
+}));
 vi.mock('../../backend/services/booking-data.service.js', () => ({
   default: { getBookingContext: vi.fn().mockResolvedValue({}) },
 }));
@@ -59,7 +64,7 @@ const found = () => searchAnswers(200, { success: true, data: offers, meta: { se
 
 let visitor = 0;
 
-async function send(message, { sessionId, ip, clientDate } = {}) {
+async function send(message, { sessionId, ip, clientDate, user } = {}) {
   visitor += 1;
   chatModelMock.createSession.mockResolvedValue({ id: sessionId || `chat-session-${visitor}` });
   const res = {
@@ -71,7 +76,7 @@ async function send(message, { sessionId, ip, clientDate } = {}) {
   await chatController.processMessage({
     body: { message, ...(clientDate ? { clientDate } : {}) },
     ip: ip || `198.51.100.${visitor % 250}`,
-    user: undefined,
+    user,
     get: () => undefined,
   }, res);
   return res;
@@ -84,6 +89,7 @@ const functionResponse = (callIndex = 1) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  guestSearch.on = true;
   generateContent.mockReset();
   axios.post.mockReset();
   chatModelMock.getSession.mockResolvedValue(null);
@@ -271,6 +277,34 @@ describe('the bot searches flights', () => {
     expect(promptOf(0)).toContain(`Today is ${weekday(serverDay)} ${serverDay}.`);
     expect(promptOf(1)).toContain(`Today is ${weekday(inDays(1))} ${inDays(1)}.`);
     expect(promptOf(0)).toContain('say which airports and date you searched');
+  });
+});
+
+describe('the bot asks a signed-out visitor to log in when guest search is off', () => {
+  it('does not search, says why, and links to the login card for the same search', async () => {
+    guestSearch.on = false;
+    generateContent.mockResolvedValueOnce(callTool(complete())).mockResolvedValueOnce(say('Here are some good options.'));
+    found();
+
+    const res = await send('Delhi to Mumbai one way next month, 2 adults');
+
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(res.body.flightResults).toBeUndefined();
+    expect(res.body.message).toMatch(/log in or create a free Jetsetters account/);
+    expect(res.body.loginLink).toMatch(/^\/flights\/search\?from=DEL&to=BOM&date=\d{4}-\d{2}-\d{2}&adults=2$/);
+    expect(functionResponse().response.result.loginRequired).toBe(true);
+  });
+
+  it('still searches for a signed-in visitor', async () => {
+    guestSearch.on = false;
+    generateContent.mockResolvedValueOnce(callTool(complete())).mockResolvedValueOnce(say('Here are some good options.'));
+    found();
+
+    const res = await send('Delhi to Mumbai one way next month, 2 adults', { user: { id: 'user-1', email: 'a@b.com' } });
+
+    expect(axios.post).toHaveBeenCalled();
+    expect(res.body.flightResults.offers.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.loginLink).toBeUndefined();
   });
 });
 

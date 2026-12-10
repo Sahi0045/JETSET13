@@ -14,11 +14,14 @@ import {
 } from '../services/chat/flightSearchTool.js';
 import { allowedAmounts, guardPrices } from '../services/chat/priceGuard.js';
 import { takeSearchSlot } from '../services/chat/chatSearchLimit.js';
+import supabase from '../config/supabase.js';
+import { chatSearchUrl, isGuestFlightSearchEnabled } from '../services/guestSearch.service.js';
 
 const CARDS_FALLBACK = 'Here are the best flights I found. Prices are the airline fare plus our platform fee, confirmed at checkout.';
 const SEARCH_FAILED = "I couldn't search flights just now. You can search on our flights page.";
 const SEARCH_LINK = '/flights';
 const BUSY_MESSAGE = 'The flight search is busy right now.';
+const LOGIN_REQUIRED = 'To see live fares, please log in or create a free Jetsetters account. It takes a minute, and your search is saved.';
 
 const searchIsBusy = (result) => result.status >= 500 || result.status === 429 || ['NO_ANSWER', 'RATE_LIMITED'].includes(result.code);
 const CHAT_EVENTS = ['flight_book_clicked', 'flight_see_all_clicked'];
@@ -117,7 +120,7 @@ class ChatController {
         tools: [SEARCH_FLIGHTS_DECLARATION],
         onCall: async (name, args) => {
           if (name !== SEARCH_FLIGHTS_DECLARATION.name) return { modelResult: { error: 'unknown tool' } };
-          searchOutcome = await this._searchFlights(args, { today: context.today, sessionId: session.id, ip: req.ip });
+          searchOutcome = await this._searchFlights(args, { today: context.today, sessionId: session.id, ip: req.ip, signedIn: Boolean(userId) });
           return searchOutcome;
         },
       });
@@ -131,6 +134,8 @@ class ChatController {
       }));
       if (searchOutcome?.busy) {
         aiResponse.text = SEARCH_FAILED;
+      } else if (searchOutcome?.loginRequired) {
+        aiResponse.text = LOGIN_REQUIRED;
       } else if (!guarded.text && cards.length) {
         aiResponse.text = CARDS_FALLBACK;
       } else if (!guarded.text && searchOutcome?.refusal) {
@@ -180,6 +185,7 @@ class ChatController {
         messageId: assistantMessageId,
         ...(cards.length ? { flightResults: aiResponse.toolResult } : {}),
         ...(searchLink ? { searchLink } : {}),
+        ...(searchOutcome?.loginRequired ? { loginLink: searchOutcome.loginLink } : {}),
         metadata: {
           intent: classification.intent,
           confidence: classification.confidence,
@@ -303,10 +309,17 @@ class ChatController {
     }
   }
 
-  async _searchFlights(args, { today, sessionId, ip }) {
+  async _searchFlights(args, { today, sessionId, ip, signedIn = false }) {
     const normalized = normalizeSearchArgs(args, { today });
     if (!normalized.ok) {
       return { modelResult: { needs: normalized.missing, ...(normalized.reason ? { reason: normalized.reason } : {}) } };
+    }
+    if (!signedIn && !(await isGuestFlightSearchEnabled(supabase))) {
+      return {
+        loginRequired: true,
+        loginLink: chatSearchUrl(normalized.search),
+        modelResult: { loginRequired: true, message: 'The customer must log in or create a free account to see live fares.' },
+      };
     }
     if (!(await takeSearchSlot({ sessionId, ip }))) return { limited: true, modelResult: { limited: true } };
 

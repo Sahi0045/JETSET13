@@ -208,6 +208,7 @@ const AIChatbot = ({ isOpen, onClose }) => {
         content: data.message || 'I\'m sorry, I couldn\'t process that right now.',
         ...(data.flightResults ? { flightResults: data.flightResults } : {}),
         ...(data.searchLink ? { searchLink: data.searchLink } : {}),
+        ...(typeof data.loginLink === 'string' && data.loginLink.startsWith('/flights/search') ? { loginLink: data.loginLink } : {}),
       };
 
       setMessages(prev => [...prev, botResponse]);
@@ -272,6 +273,9 @@ const AIChatbot = ({ isOpen, onClose }) => {
                   {message.content}
                   {message.searchLink && (
                     <Link to={message.searchLink} className="chat-search-link">Search flights</Link>
+                  )}
+                  {message.loginLink && (
+                    <Link to={message.loginLink} className="chat-search-link">Log in to see fares</Link>
                   )}
                   {message.flightResults && (
                     <Suspense fallback={null}>
