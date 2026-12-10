@@ -328,7 +328,7 @@ const CruiseHomepage = React.lazy(() =>
 );
 
 const Flights = React.lazy(() =>
-  import('./Pages/Common/flights/flightsearchpage')
+  import('./Pages/Common/flights/FlightSearchRoute')
     .catch(() => ({ default: () => <LoadingSpinner fullScreen={true} text="Loading Flights..." /> }))
 );
 
@@ -338,7 +338,7 @@ const FlightLanding = React.lazy(() =>
 );
 
 const FlightSearchPage = React.lazy(() =>
-  import('./Pages/Common/flights/flightsearchpage')
+  import('./Pages/Common/flights/FlightSearchRoute')
     .catch(() => ({ default: () => <LoadingSpinner fullScreen={true} text="Searching Flights..." /> }))
 );
 

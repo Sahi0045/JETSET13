@@ -154,7 +154,8 @@ export const endpoints = {
   // Admin-controlled switches
   featureFlags: {
     // Whether a flight can be booked without an account.
-    guestFlightBooking: createEndpoint('/feature-flags/guest-flight-booking')
+    guestFlightBooking: createEndpoint('/feature-flags/guest-flight-booking'),
+    enabled: createEndpoint('/feature-flags/enabled')
   }
 };
 
