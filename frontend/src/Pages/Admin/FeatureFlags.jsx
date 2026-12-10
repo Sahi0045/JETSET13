@@ -363,7 +363,7 @@ const FeatureFlags = () => {
             <h4 className="feature-title">Coupon pop-up</h4>
             <p className="feature-description">
               <strong>On:</strong> signed-out visitors see the "Win up to $50 towards your flight" pop-up on the home page
-              8 seconds after it opens. Entries (name, email, mobile) are saved in the popup_leads table and sent to the CRM.
+              3 seconds after it opens. Entries (name, email, mobile) are saved in the popup_leads table and sent to the CRM.
             </p>
             <p className="feature-description">
               <strong>Off:</strong> nobody sees the pop-up.

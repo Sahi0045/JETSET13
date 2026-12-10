@@ -9,7 +9,7 @@ import { CALLING_CODES, callingCodeDigits } from '../../../../../shared/countrie
 import './CouponPopup.css';
 
 export const POPUP_STORAGE_KEY = 'jt_coupon_popup';
-export const POPUP_DELAY_MS = 8000;
+export const POPUP_DELAY_MS = 3000;
 const DISMISS_DAYS = 14;
 const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Poppins:wght@700&display=swap';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,7 +57,6 @@ export default function CouponPopup() {
   const [error, setError] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const modalRef = useRef(null);
-  const photoRef = useRef(null);
 
   useEffect(() => {
     if (!isSignedOut || !isEnabled || !shouldOfferPopup(readMemory())) return undefined;
@@ -74,16 +73,12 @@ export default function CouponPopup() {
     const onKey = (event) => {
       if (event.key === 'Escape') close('dismissed');
     };
-    const onScroll = () => {
-      if (!photoRef.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-      const offset = Math.max(-28, Math.min(28, window.scrollY * 0.15));
-      photoRef.current.style.transform = `translateY(${offset.toFixed(1)}px)`;
-    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll);
     };
   }, [isOpen]);
 
@@ -155,7 +150,6 @@ export default function CouponPopup() {
 
           <div className="cpop-photo-frame">
             <img
-              ref={photoRef}
               className="cpop-photo-img"
               src="/images/popup/coupon-airport.webp"
               alt="An airliner on the tarmac beside a terminal boarding bridge"
@@ -170,7 +164,7 @@ export default function CouponPopup() {
                       <span className="cpop-tag-small">UP TO</span>
                       <span>$50 OFF</span>
                     </div>
-                    <div className="cpop-prize-copy">Flight coupon<br />towards your next<br />flight</div>
+                    <div className="cpop-prize-copy">Flight coupon towards your next flight</div>
                   </div>
 
                   <form className="cpop-form" onSubmit={submit} noValidate>
