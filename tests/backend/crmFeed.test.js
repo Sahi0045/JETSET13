@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { crmEventsOf } from '../../backend/jobs/crmFeed.job.js';
+import { crmEventsOf, popupLeadEventsOf } from '../../backend/jobs/crmFeed.job.js';
 import { crmConfig, sendCrmEvents } from '../../backend/services/crmClient.js';
 
 /** What the booking backend tells JetCRM, read from the booking rows. */
@@ -57,6 +57,29 @@ describe('a booking row as CRM events', () => {
     row.booking_details.travelers = [{ passportNumber: 'Z1234567', dateOfBirth: '1990-01-01' }];
     row.booking_details.card = { last4: '6411' };
     expect(JSON.stringify(crmEventsOf(row))).not.toMatch(/Z1234567|1990-01-01|6411/);
+  });
+});
+
+describe('a pop-up entry as a CRM event', () => {
+  const lead = { id: 'lead-1', name: 'Jane Doe', email: 'jane@gmail.com', phone: '+1 4155550132', source_page: '/', entries: 1, created_at: '2026-12-11T10:00:00Z', updated_at: '2026-12-11T10:00:00Z' };
+
+  it('is a sign-up for offers with the name, email and mobile', () => {
+    expect(popupLeadEventsOf(lead)).toEqual([{
+      messageId: 'popup:lead-1:1',
+      event: 'Newsletter Subscribed',
+      timestamp: '2026-12-11T10:00:00Z',
+      traits: { email: 'jane@gmail.com', name: 'Jane Doe', phone: '+1 4155550132' },
+      properties: { source: 'coupon-popup', page: '/' },
+    }]);
+  });
+
+  it('is sent again only when the same person enters again', () => {
+    expect(popupLeadEventsOf(lead)[0].messageId).toBe(popupLeadEventsOf({ ...lead }).at(0).messageId);
+    expect(popupLeadEventsOf({ ...lead, entries: 2 })[0].messageId).toBe('popup:lead-1:2');
+  });
+
+  it('is nothing without an email', () => {
+    expect(popupLeadEventsOf({ ...lead, email: '' })).toEqual([]);
   });
 });
 

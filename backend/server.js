@@ -26,6 +26,7 @@ import walletRoutes from './routes/wallet.routes.js';
 import voucherRoutes from './routes/vouchers.routes.js';
 import cruiseCatalogRoutes from './routes/cruiseCatalog.routes.js';
 import homePromotionRoutes from './routes/homePromotion.routes.js';
+import popupLeadRoutes from './routes/popupLead.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import currencyRoutes from './routes/currency.routes.js';
 import chatRoutes from './api/chat/index.js';
@@ -201,6 +202,7 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/vouchers', voucherRoutes);
 app.use('/api/cruise-catalog', cruiseCatalogRoutes);
 app.use('/api/home-promotions', homePromotionRoutes);
+app.use('/api/popup-leads', popupLeadRoutes);
 
 
 // Direct send-email endpoint (must match api/index.js implementation)

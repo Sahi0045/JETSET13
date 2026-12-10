@@ -228,6 +228,20 @@ export const voucherRedeemLimiter = rateLimit({
   },
 });
 
+/** The home page pop-up form: five entries per visitor per 15 minutes. */
+export const popupLeadLimiter = rateLimit({
+  windowMs: minutes(15),
+  max: Number(process.env.RATE_LIMIT_POPUP_LEAD_MAX || 5),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
+  message: {
+    success: false,
+    code: 'RATE_LIMITED',
+    error: 'Too many tries. Please wait a few minutes and try again.',
+  },
+});
+
 /**
  * Stricter limiter for credential endpoints (login/register/OTP) where abuse
  * is brute-force. Kept off the payment routes deliberately — a legitimate

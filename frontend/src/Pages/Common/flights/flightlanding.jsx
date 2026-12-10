@@ -4,6 +4,7 @@ import FlightSearchForm from "./flight-search-form"
 import PopularDestinations from "./popular-destination"
 import { HomeFAQ, HowItWorks, MoreFromJetsetters, RewardsBand } from './HomeExtras'
 import HolidayOffers from './HolidayOffers'
+import CouponPopup from './CouponPopup'
 import CheapestFlights from "./cheapest-flight"
 import Navbar from "../Navbar"
 import Footer from "../Footer"
@@ -381,6 +382,7 @@ function FlightLanding() {
 
       {/* Newsletter signup now lives in the footer */}
       <Footer />
+      <CouponPopup />
     </div>
   )
 }

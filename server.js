@@ -40,6 +40,7 @@ import walletRoutes from "./backend/routes/wallet.routes.js";
 import voucherRoutes from "./backend/routes/vouchers.routes.js";
 import cruiseCatalogRoutes from "./backend/routes/cruiseCatalog.routes.js";
 import homePromotionRoutes from "./backend/routes/homePromotion.routes.js";
+import popupLeadRoutes from "./backend/routes/popupLead.routes.js";
 import supabase from "./backend/config/supabase.js";
 // Shared stability modules (same behavior across all 3 entry points)
 import "./backend/bootstrap/httpDefaults.js"; // global axios timeout safety net
@@ -149,6 +150,7 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/vouchers", voucherRoutes);
 app.use("/api/cruise-catalog", cruiseCatalogRoutes);
 app.use("/api/home-promotions", homePromotionRoutes);
+app.use("/api/popup-leads", popupLeadRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/hotels", hotelRoutes);
 app.use("/api/flights", flightRoutes);

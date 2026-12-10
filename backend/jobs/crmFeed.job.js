@@ -1,5 +1,6 @@
 /**
- * Tells JetCRM about every paid booking, ticket, failure and cancellation.
+ * Tells JetCRM about every paid booking, ticket, failure and cancellation,
+ * and every home page pop-up entry.
  *
  * Read from the booking rows, like the Slack booking feed and for the same
  * reason: a booking is finished, failed or cancelled on Lightsail or on
@@ -78,6 +79,32 @@ export function crmEventsOf(booking) {
   });
 }
 
+/** A home page pop-up entry: name, email and mobile, with consent to offers by email and SMS. */
+export function popupLeadEventsOf(lead) {
+  if (!lead?.id || !lead.email) return [];
+  return [{
+    messageId: `popup:${lead.id}:${lead.entries || 1}`,
+    event: 'Newsletter Subscribed',
+    timestamp: lead.updated_at || lead.created_at,
+    traits: compact({ email: lead.email, name: lead.name, phone: lead.phone }),
+    properties: compact({ source: 'coupon-popup', page: lead.source_page }),
+  }];
+}
+
+async function popupLeadEvents(since) {
+  const { data, error } = await supabase
+    .from('popup_leads')
+    .select('id, name, email, phone, source_page, entries, created_at, updated_at')
+    .gte('updated_at', since)
+    .order('updated_at', { ascending: true })
+    .limit(500);
+  if (error) {
+    log('could not read pop-up entries', { error: error.message });
+    return [];
+  }
+  return (data || []).flatMap(popupLeadEventsOf);
+}
+
 export async function runOnce({ env = process.env, now = Date.now(), sent = new Set(), send = sendCrmEvents } = {}) {
   if (!crmConfig(env)) return { skipped: 'CRM not configured' };
   const since = new Date(now - LOOKBACK_MS).toISOString();
@@ -88,7 +115,8 @@ export async function runOnce({ env = process.env, now = Date.now(), sent = new 
     .order('created_at', { ascending: true }), log);
   if (error) throw new Error(`could not read bookings: ${error.message}`);
 
-  const events = (data || []).flatMap(crmEventsOf).filter((event) => !sent.has(event.messageId));
+  const events = [...(data || []).flatMap(crmEventsOf), ...await popupLeadEvents(since)]
+    .filter((event) => !sent.has(event.messageId));
   if (events.length === 0) return { sent: 0 };
   await send(events, { env });
   for (const event of events) sent.add(event.messageId);

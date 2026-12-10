@@ -154,6 +154,9 @@ export const endpoints = {
   // Holiday offers on the home page (Admin > Holiday offers)
   homePromotions: createEndpoint('/home-promotions'),
 
+  // Name, email and mobile from the home page coupon pop-up
+  popupLeads: createEndpoint('/popup-leads'),
+
   // Admin-controlled switches
   featureFlags: {
     // Whether a flight can be booked without an account.

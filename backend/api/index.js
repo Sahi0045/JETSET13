@@ -40,6 +40,7 @@ import walletRoutes from "../routes/wallet.routes.js";
 import voucherRoutes from "../routes/vouchers.routes.js";
 import cruiseCatalogRoutes from "../routes/cruiseCatalog.routes.js";
 import homePromotionRoutes from "../routes/homePromotion.routes.js";
+import popupLeadRoutes from "../routes/popupLead.routes.js";
 import chatRoutes from "./chat/index.js";
 
 // Shared stability modules (same behavior across all 3 entry points)
@@ -88,6 +89,7 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/vouchers", voucherRoutes);
 app.use("/api/cruise-catalog", cruiseCatalogRoutes);
 app.use("/api/home-promotions", homePromotionRoutes);
+app.use("/api/popup-leads", popupLeadRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/email", emailRoutes);
 app.use("/api/flights", flightRoutes);
@@ -136,6 +138,7 @@ app.use("/wallet", walletRoutes);
 app.use("/vouchers", voucherRoutes);
 app.use("/cruise-catalog", cruiseCatalogRoutes);
 app.use("/home-promotions", homePromotionRoutes);
+app.use("/popup-leads", popupLeadRoutes);
 app.use("/subscription", subscriptionRoutes);
 app.use("/visa", visaRoutes);
 app.use("/analytics", analyticsRoutes);

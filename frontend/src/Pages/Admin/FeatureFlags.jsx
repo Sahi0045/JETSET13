@@ -12,6 +12,10 @@ const GUEST_FLAG_DESCRIPTION = 'Allow flights to be booked and paid for without 
 const GUEST_SEARCH_FLAG = 'guest_flight_search';
 const GUEST_SEARCH_FLAG_DESCRIPTION = 'Allow flight search without logging in';
 
+// The home page coupon pop-up that collects name, email and mobile (CouponPopup). No row is off.
+const LEAD_POPUP_FLAG = 'lead_popup';
+const LEAD_POPUP_FLAG_DESCRIPTION = 'Show the coupon pop-up on the home page';
+
 const FeatureFlags = () => {
   const [flags, setFlags] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,6 +29,9 @@ const FeatureFlags = () => {
   const [guestSearch, setGuestSearch] = useState({ enabled: null, updatedAt: null });
   const [guestSearchSaving, setGuestSearchSaving] = useState(false);
   const [guestSearchError, setGuestSearchError] = useState(null);
+  const [leadPopup, setLeadPopup] = useState({ enabled: null, updatedAt: null });
+  const [leadPopupSaving, setLeadPopupSaving] = useState(false);
+  const [leadPopupError, setLeadPopupError] = useState(null);
 
   // Enhanced inquiry types with more detailed information
   const inquiryTypes = [
@@ -111,6 +118,8 @@ const FeatureFlags = () => {
       setGuestBooking({ enabled: guest?.enabled === true, updatedAt: guest?.updated_at || null });
       const search = stored[GUEST_SEARCH_FLAG];
       setGuestSearch({ enabled: search?.enabled === true, updatedAt: search?.updated_at || null });
+      const popup = stored[LEAD_POPUP_FLAG];
+      setLeadPopup({ enabled: popup?.enabled === true, updatedAt: popup?.updated_at || null });
 
       // One card per inquiry type, with its stored state or enabled by default.
       // Other stored flags - the guest switch among them - are not inquiry types.
@@ -256,6 +265,36 @@ const FeatureFlags = () => {
     }
   };
 
+  const toggleLeadPopup = async () => {
+    if (leadPopup.enabled === null || leadPopupSaving) return;
+    const next = !leadPopup.enabled;
+    setLeadPopupSaving(true);
+    setLeadPopupError(null);
+    setUpdateSuccess(null);
+    try {
+      const response = await fetch(`/api/feature-flags/${LEAD_POPUP_FLAG}`, {
+        method: 'PUT',
+        headers: adminHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ enabled: next, description: LEAD_POPUP_FLAG_DESCRIPTION })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.success) {
+        throw new Error(body.message || `HTTP ${response.status}`);
+      }
+      setLeadPopup({ enabled: body.data?.enabled === true, updatedAt: body.data?.updated_at || null });
+      setUpdateSuccess(body.data?.enabled
+        ? 'The coupon pop-up is on. Signed-out visitors see it on the home page.'
+        : 'The coupon pop-up is off.');
+      setTimeout(() => setUpdateSuccess(null), 5000);
+    } catch (err) {
+      console.error('Error switching the coupon pop-up:', err);
+      setLeadPopupError('The switch was not changed. Please try again.');
+    } finally {
+      setLeadPopupSaving(false);
+    }
+  };
+
   const getImpactColor = (impact) => {
     switch (impact) {
       case 'High': return 'impact-high';
@@ -304,6 +343,59 @@ const FeatureFlags = () => {
           <span>{updateError}</span>
         </div>
       )}
+
+      {/* Coupon pop-up: collects name, email and mobile on the home page */}
+      <div
+        className={`feature-flag-card ${leadPopup.enabled ? 'enabled' : 'disabled'}`}
+        style={{ marginBottom: 24 }}
+      >
+        <div className="card-header">
+          <div className="feature-icon">CP</div>
+          <div className="feature-status">
+            <span className={`status-indicator ${leadPopup.enabled ? 'active' : 'inactive'}`}>
+              {leadPopup.enabled === null ? 'Unknown' : leadPopup.enabled ? 'On' : 'Off'}
+            </span>
+          </div>
+        </div>
+
+        <div className="card-content">
+          <div className="feature-info">
+            <h4 className="feature-title">Coupon pop-up</h4>
+            <p className="feature-description">
+              <strong>On:</strong> signed-out visitors see the "Win up to $50 towards your flight" pop-up on the home page
+              8 seconds after it opens. Entries (name, email, mobile) are saved in the popup_leads table and sent to the CRM.
+            </p>
+            <p className="feature-description">
+              <strong>Off:</strong> nobody sees the pop-up.
+            </p>
+            {leadPopup.updatedAt && (
+              <p className="feature-description" style={{ fontSize: '0.8rem' }}>
+                Last changed {new Date(leadPopup.updatedAt).toLocaleString()}
+              </p>
+            )}
+            {leadPopup.enabled === null && (
+              <p className="feature-description" style={{ color: '#b91c1c' }}>
+                The switch could not be read. Refresh the page to try again.
+              </p>
+            )}
+            {leadPopupError && (
+              <p className="feature-description" style={{ color: '#b91c1c' }}>{leadPopupError}</p>
+            )}
+          </div>
+
+          <div className="feature-controls">
+            <div className="feature-actions">
+              <button
+                className={`action-btn ${leadPopup.enabled ? 'disable' : 'enable'}`}
+                onClick={toggleLeadPopup}
+                disabled={leadPopupSaving || leadPopup.enabled === null}
+              >
+                {leadPopupSaving ? 'Saving...' : leadPopup.enabled ? 'Turn off the pop-up' : 'Turn on the pop-up'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Guest flight search: who can see fares */}
       <div
