@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FlightSearchRoute from '../../frontend/src/Pages/Common/flights/FlightSearchRoute.jsx';
 import { searchAccess, searchReturnUrl } from '../../frontend/src/Pages/Common/flights/searchAccess.js';
 
-const auth = { user: null, loading: false };
+const auth = { user: null, loading: false, signIn: vi.fn(), signInWithOAuth: vi.fn() };
 const guestSearch = { isPending: false, data: false };
 const searchCalls = vi.fn();
 
@@ -19,6 +19,12 @@ vi.mock('../../frontend/src/Pages/Common/flights/flightsearchpage', () => ({ def
 vi.mock('../../frontend/src/Pages/Common/Navbar', () => ({ default: () => null }));
 vi.mock('../../frontend/src/Pages/Common/Footer', () => ({ default: () => null }));
 vi.mock('../../frontend/src/lib/crm', () => ({ crmTrack: vi.fn() }));
+vi.mock('../../frontend/src/lib/supabase', () => ({ default: {} }));
+vi.mock('../../frontend/src/utils/googleIdentity', () => ({
+  renderGoogleButton: () => Promise.resolve(false),
+  exchangeGoogleCredential: vi.fn(),
+}));
+vi.mock('../../frontend/src/hooks/useCityNames', () => ({ default: () => ({ JFK: 'New York', CUN: 'Cancun', DEL: 'Delhi', BOM: 'Mumbai' }) }));
 
 let loginState;
 const LoginProbe = () => {
@@ -45,6 +51,9 @@ beforeEach(() => {
   guestSearch.data = false;
   loginState = undefined;
   searchCalls.mockClear();
+  auth.signIn = vi.fn(() => Promise.resolve({ data: {}, error: null }));
+  auth.signInWithOAuth = vi.fn(() => Promise.resolve({ error: null }));
+  sessionStorage.clear();
 });
 
 describe('searchAccess', () => {
@@ -73,23 +82,46 @@ describe('searchAccess', () => {
 });
 
 describe('/flights/search for a signed-out visitor', () => {
-  it('shows the login gate, not the results', () => {
+  const gateHeading = () => screen.queryByRole('heading', { name: /Log in to see\s*live fares/ });
+
+  it('shows the login gate with the searched route, not the results', () => {
     renderRoute();
-    expect(screen.getByText('Log in to see live fares')).toBeTruthy();
+    expect(gateHeading()).toBeTruthy();
+    expect(screen.getByText('Delhi (DEL) to Mumbai (BOM)')).toBeTruthy();
     expect(screen.queryByText('flight results')).toBeNull();
   });
 
-  it('Log in returns the visitor to the same search', () => {
+  it('logs in on the card itself, with the email and password typed', async () => {
     renderRoute();
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in & view fares' }));
+    expect(auth.signIn).toHaveBeenCalledWith('a@b.com', 'secret123');
+  });
+
+  it('shows the error when the password is wrong', async () => {
+    auth.signIn = vi.fn(() => Promise.resolve({ error: { message: 'Invalid login credentials' } }));
+    renderRoute();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in & view fares' }));
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Invalid login credentials');
+  });
+
+  it('Create a free account returns to the same search', () => {
+    renderRoute();
+    fireEvent.click(screen.getByRole('button', { name: 'Create a free account' }));
     expect(screen.getByText('login page')).toBeTruthy();
     expect(loginState.returnUrl).toMatch(/^\/flights\/search\?.*from=DEL.*to=BOM/);
   });
 
-  it('Create a free account also returns to the search', () => {
+  it("Google sign-in by redirect comes back to the same search when Google's button cannot load", async () => {
     renderRoute();
-    fireEvent.click(screen.getByRole('button', { name: 'Create a free account' }));
-    expect(loginState.returnUrl).toMatch(/^\/flights\/search\?/);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith('google', expect.any(Object));
+    expect(sessionStorage.getItem('auth_redirect')).toMatch(/^\/flights\/search\?.*from=DEL.*to=BOM/);
   });
 
   it('shows results when guest search is on', () => {
@@ -111,7 +143,7 @@ describe('/flights/search for a signed-in visitor', () => {
     auth.loading = true;
     renderRoute();
     expect(screen.queryByText('flight results')).toBeNull();
-    expect(screen.queryByText('Log in to see live fares')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Log in to see\s*live fares/ })).toBeNull();
   });
 });
 
