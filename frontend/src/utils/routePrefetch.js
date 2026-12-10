@@ -6,7 +6,7 @@
 const importers = {
   // Top-level booking flows
   '/flights': () => import('../Pages/Common/flights/flightlanding'),
-  '/flights/search': () => import('../Pages/Common/flights/flightsearchpage'),
+  '/flights/search': () => import('../Pages/Common/flights/FlightSearchRoute'),
   '/flights/booking-confirmation': () => import('../Pages/Common/flights/FlightBookingConfirmation'),
   '/flights/create-orders': () => import('../Pages/Common/flights/FlightCreateOrders'),
   '/flights/manage-booking': () => import('../Pages/Common/flights/ManageBooking'),

@@ -8,6 +8,10 @@ import { adminHeaders, getStoredToken } from '../../utils/adminAuth';
 const GUEST_FLAG = 'guest_flight_booking';
 const GUEST_FLAG_DESCRIPTION = 'Allow flights to be booked and paid for without an account';
 
+// Whether a signed-out visitor sees flight results (FlightSearchRoute). No row is off.
+const GUEST_SEARCH_FLAG = 'guest_flight_search';
+const GUEST_SEARCH_FLAG_DESCRIPTION = 'Allow flight search without logging in';
+
 const FeatureFlags = () => {
   const [flags, setFlags] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +22,9 @@ const FeatureFlags = () => {
   const [guestBooking, setGuestBooking] = useState({ enabled: null, updatedAt: null });
   const [guestSaving, setGuestSaving] = useState(false);
   const [guestError, setGuestError] = useState(null);
+  const [guestSearch, setGuestSearch] = useState({ enabled: null, updatedAt: null });
+  const [guestSearchSaving, setGuestSearchSaving] = useState(false);
+  const [guestSearchError, setGuestSearchError] = useState(null);
 
   // Enhanced inquiry types with more detailed information
   const inquiryTypes = [
@@ -102,6 +109,8 @@ const FeatureFlags = () => {
       // No row means off: the same rule checkout refuses a guest by.
       const guest = stored[GUEST_FLAG];
       setGuestBooking({ enabled: guest?.enabled === true, updatedAt: guest?.updated_at || null });
+      const search = stored[GUEST_SEARCH_FLAG];
+      setGuestSearch({ enabled: search?.enabled === true, updatedAt: search?.updated_at || null });
 
       // One card per inquiry type, with its stored state or enabled by default.
       // Other stored flags - the guest switch among them - are not inquiry types.
@@ -217,6 +226,36 @@ const FeatureFlags = () => {
     }
   };
 
+  const toggleGuestSearch = async () => {
+    if (guestSearch.enabled === null || guestSearchSaving) return;
+    const next = !guestSearch.enabled;
+    setGuestSearchSaving(true);
+    setGuestSearchError(null);
+    setUpdateSuccess(null);
+    try {
+      const response = await fetch(`/api/feature-flags/${GUEST_SEARCH_FLAG}`, {
+        method: 'PUT',
+        headers: adminHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ enabled: next, description: GUEST_SEARCH_FLAG_DESCRIPTION })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.success) {
+        throw new Error(body.message || `HTTP ${response.status}`);
+      }
+      setGuestSearch({ enabled: body.data?.enabled === true, updatedAt: body.data?.updated_at || null });
+      setUpdateSuccess(body.data?.enabled
+        ? 'Guest flight search is on. Visitors can see fares without logging in.'
+        : 'Guest flight search is off. Visitors must log in to see fares.');
+      setTimeout(() => setUpdateSuccess(null), 5000);
+    } catch (err) {
+      console.error('Error switching guest flight search:', err);
+      setGuestSearchError('The switch was not changed. Please try again.');
+    } finally {
+      setGuestSearchSaving(false);
+    }
+  };
+
   const getImpactColor = (impact) => {
     switch (impact) {
       case 'High': return 'impact-high';
@@ -265,6 +304,59 @@ const FeatureFlags = () => {
           <span>{updateError}</span>
         </div>
       )}
+
+      {/* Guest flight search: who can see fares */}
+      <div
+        className={`feature-flag-card ${guestSearch.enabled ? 'enabled' : 'disabled'}`}
+        style={{ marginBottom: 24 }}
+      >
+        <div className="card-header">
+          <div className="feature-icon">GS</div>
+          <div className="feature-status">
+            <span className={`status-indicator ${guestSearch.enabled ? 'active' : 'inactive'}`}>
+              {guestSearch.enabled === null ? 'Unknown' : guestSearch.enabled ? 'On' : 'Off'}
+            </span>
+          </div>
+        </div>
+
+        <div className="card-content">
+          <div className="feature-info">
+            <h4 className="feature-title">Guest flight search</h4>
+            <p className="feature-description">
+              <strong>Off:</strong> visitors must log in or create an account before they see flight results, so every
+              search comes from a known customer (name and email in the CRM). The search form stays open to everyone.
+            </p>
+            <p className="feature-description">
+              <strong>On:</strong> anyone can see flight results without an account.
+            </p>
+            {guestSearch.updatedAt && (
+              <p className="feature-description" style={{ fontSize: '0.8rem' }}>
+                Last changed {new Date(guestSearch.updatedAt).toLocaleString()}
+              </p>
+            )}
+            {guestSearch.enabled === null && (
+              <p className="feature-description" style={{ color: '#b91c1c' }}>
+                The switch could not be read. Refresh the page to try again.
+              </p>
+            )}
+            {guestSearchError && (
+              <p className="feature-description" style={{ color: '#b91c1c' }}>{guestSearchError}</p>
+            )}
+          </div>
+
+          <div className="feature-controls">
+            <div className="feature-actions">
+              <button
+                className={`action-btn ${guestSearch.enabled ? 'disable' : 'enable'}`}
+                onClick={toggleGuestSearch}
+                disabled={guestSearchSaving || guestSearch.enabled === null}
+              >
+                {guestSearchSaving ? 'Saving...' : guestSearch.enabled ? 'Turn off guest search' : 'Turn on guest search'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Guest flight booking: who can pay for a flight, not an inquiry type */}
       <div
