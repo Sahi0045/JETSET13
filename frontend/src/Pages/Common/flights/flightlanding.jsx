@@ -364,9 +364,9 @@ function FlightLanding() {
             <div className="flex w-full max-w-sm sm:w-[250px] flex-col items-start gap-3 rounded-2xl border border-sand bg-white/70 px-6 py-5">
               <span className="flex h-7 items-center gap-2 font-semibold text-ink">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /></span>
-                IATAN accredited
+                IATA
               </span>
-              <span className="text-sm leading-snug text-neutral-600">IATA code 05511704</span>
+              <span className="text-sm leading-snug text-neutral-600">IATAN-accredited travel agency</span>
             </div>
             <div className="flex w-full max-w-sm sm:w-[250px] flex-col items-start gap-3 rounded-2xl border border-sand bg-white/70 px-6 py-5">
               <span className="flex h-7 items-center"><img src="/images/logos/amadeus-wordmark.svg" alt="Amadeus" className="h-5 w-auto" loading="lazy" /></span>
